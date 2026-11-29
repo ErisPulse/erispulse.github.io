@@ -6,16 +6,16 @@
  * updateLangSwitcherUI 也定义于此。
  */
 
-import { CONFIG } from '../config.js?v=44fe6bd30a';
-import { I18n } from '../i18n.js?v=44fe6bd30a';
-import { state, saveUserSettings } from '../core/state.js?v=44fe6bd30a';
-import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=44fe6bd30a';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=44fe6bd30a';
-import { DocsIndexManager } from './docs-index.js?v=44fe6bd30a';
-import { DocsContentCache } from './docs-cache.js?v=44fe6bd30a';
-import { renderModules } from './marketplace.js?v=44fe6bd30a';
-import { resetBanner } from './home.js?v=44fe6bd30a';
-import { updateView } from './nav.js?v=44fe6bd30a';
+import { CONFIG } from '../config.js?v=9850d674b2';
+import { I18n } from '../i18n.js?v=9850d674b2';
+import { state, saveUserSettings } from '../core/state.js?v=9850d674b2';
+import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=9850d674b2';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=9850d674b2';
+import { DocsIndexManager } from './docs-index.js?v=9850d674b2';
+import { DocsContentCache } from './docs-cache.js?v=9850d674b2';
+import { renderModules } from './marketplace.js?v=9850d674b2';
+import { resetBanner } from './home.js?v=9850d674b2';
+import { updateView } from './nav.js?v=9850d674b2';
 
 // 导航状态管理（仅文档模块内部使用）
 let currentNavState = 'categories'; // 'categories', 'documents', 'chapters'
@@ -1779,6 +1779,7 @@ function _renderDocContent(docPath, markdownContent, commitInfo, targetLine, key
 
         addCodeCopyButtons(docsContent);
         setupBackToTop();
+        if (currentDocPath) renderDocFeedback(docsContent, currentDocPath);
     }, 100);
 }
 
@@ -1836,6 +1837,86 @@ function setupBackToTop() {
     const update = () => btn.classList.toggle('is-visible', window.scrollY > BACK_TO_TOP_THRESHOLD_PX);
     window.addEventListener('scroll', update, { passive: true });
     update();
+}
+
+/** 文档评价接口（工作台公开端点；匿名，每路径每客户端每日一票可改） */
+const DOCS_FEEDBACK_API = 'https://workbench.erisdev.com/api/public/docs-feedback';
+
+/**
+ * 文末「这篇文档有帮助吗」评价组件：投票即提交，之后可补充说明；
+ * 服务端按路径聚合 helpful 数并回显
+ * @param {HTMLElement} container 正文容器
+ * @param {string} docPath 当前文档路径
+ */
+function renderDocFeedback(container, docPath) {
+    const old = container.querySelector('.docs-feedback');
+    if (old) old.remove();
+    if (!docPath) return;
+    const box = document.createElement('div');
+    box.className = 'docs-feedback';
+    box.innerHTML = `
+        <div class="docs-feedback-row">
+            <span class="docs-feedback-q">${I18n.t('docs.feedback.title')}</span>
+            <div class="docs-feedback-btns">
+                <button type="button" class="docs-feedback-btn" data-vote="up"><i class="fas fa-thumbs-up" aria-hidden="true"></i><span>${I18n.t('docs.feedback.up')}</span></button>
+                <button type="button" class="docs-feedback-btn" data-vote="down"><i class="fas fa-thumbs-down" aria-hidden="true"></i><span>${I18n.t('docs.feedback.down')}</span></button>
+            </div>
+        </div>
+        <div class="docs-feedback-stats" hidden></div>
+        <form class="docs-feedback-form" hidden>
+            <textarea class="docs-feedback-text" maxlength="1000" rows="2" placeholder="${I18n.t('docs.feedback.comment')}"></textarea>
+            <button type="submit" class="docs-feedback-send">${I18n.t('docs.feedback.send')}</button>
+        </form>`;
+    container.appendChild(box);
+
+    const statsEl = box.querySelector('.docs-feedback-stats');
+    const form = box.querySelector('.docs-feedback-form');
+    const showStats = (up) => {
+        if (up > 0) {
+            statsEl.hidden = false;
+            statsEl.innerHTML = `<i class="fas fa-check" aria-hidden="true"></i> ${I18n.t('docs.feedback.helpful', { n: up })}`;
+        }
+    };
+    let lastVote = '';
+    const submit = async (vote, comment) => {
+        try {
+            const r = await fetch(DOCS_FEEDBACK_API, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ path: docPath, vote, comment: comment || '', lang: I18n.getLang() }),
+            });
+            const d = await r.json();
+            if (!r.ok || !d.ok) throw new Error(d.message || 'feedback failed');
+            const row = box.querySelector('.docs-feedback-row');
+            if (row) row.outerHTML = `<div class="docs-feedback-row"><span class="docs-feedback-thanks"><i class="fas fa-circle-check" aria-hidden="true"></i>${I18n.t('docs.feedback.thanks')}</span></div>`;
+            box.querySelectorAll('.docs-feedback-btn').forEach(b => { b.disabled = true; });
+            showStats(d.up);
+            return true;
+        } catch (e) {
+            showMessage(I18n.t('docs.feedback.failed'), 'error');
+            return false;
+        }
+    };
+    box.querySelectorAll('.docs-feedback-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            lastVote = btn.dataset.vote;
+            submit(lastVote);
+            form.hidden = false;
+        });
+    });
+    form.addEventListener('submit', e => {
+        e.preventDefault();
+        if (!lastVote) return;
+        const text = box.querySelector('.docs-feedback-text').value.trim();
+        submit(lastVote, text).then(ok => { if (ok) form.hidden = true; });
+    });
+
+    // 历史统计静默拉取，超 0 才显示行
+    fetch(DOCS_FEEDBACK_API + '/stats?path=' + encodeURIComponent(docPath))
+        .then(r => r.json())
+        .then(d => { if (d && d.up > 0) showStats(d.up); })
+        .catch(() => {});
 }
 
 function scrollToKeyword(keyword) {
