@@ -1640,17 +1640,15 @@ export async function loadDocument(docPath, targetLine = null, keyword = null, s
 
         let commitInfo = null;
         try {
-            const apiBaseUrl = 'https://api.github.com/repos/ErisPulse/ErisPulse/commits?path=' + docPath;
-            const commitResponse = await fetch(apiBaseUrl, {
-                headers: {
-                    'Accept': 'application/vnd.github.v3+json'
-                }
-            });
-
-            if (commitResponse.ok) {
-                const commitData = await commitResponse.json();
-                if (commitData && commitData.length > 0 && commitData[0].commit) {
-                    commitInfo = commitData[0];
+            // 最后提交信息走工作台缓存代理（gh-proxy 镜像 API），避开 GitHub 匿名限流
+            const metaResponse = await fetch('https://workbench.erisdev.com/api/public/docs-meta?path=' + encodeURIComponent(lang + '/' + docPath));
+            if (metaResponse.ok) {
+                const meta = await metaResponse.json();
+                if (meta && meta.date) {
+                    commitInfo = {
+                        commit: { author: { name: meta.author_name || '', date: meta.date }, message: meta.message || '' },
+                        author: meta.author_name ? { avatar_url: 'https://github.com/' + meta.author_name + '.png?size=80' } : null,
+                    };
                 }
             }
         } catch (commitError) {
@@ -2303,9 +2301,12 @@ function addDocumentMetaInfo(docsContent, docPath, commitInfo) {
         commitCard.style.boxShadow = 'var(--shadow-sm)';
         commitCard.style.marginBottom = '1rem';
 
+        const avatar = commitInfo.author && commitInfo.author.avatar_url
+            ? `<img src="${commitInfo.author.avatar_url}" alt="" style="width: 40px; height: 40px; border-radius: 50%;" referrerpolicy="no-referrer" onerror="this.remove()">`
+            : '';
         commitCard.innerHTML = `
             <div style="display: flex; align-items: center; gap: 1rem;">
-                <img src="${commitInfo.author.avatar_url}" alt="${commitInfo.commit.author.name}" style="width: 40px; height: 40px; border-radius: 50%;" referrerpolicy="no-referrer">
+                ${avatar}
                 <div style="flex: 1; min-width: 0;">
                     <div style="font-size: 0.9rem; margin-bottom: 0.25rem;">
                         <span style="font-weight: 500; color: var(--text);">${commitInfo.commit.author.name}</span>
