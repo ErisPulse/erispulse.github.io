@@ -7,8 +7,8 @@
  *  - 社区速览条带（最新 Discussions）
  */
 
-import { I18n } from '../i18n.js?v=0e891ee027';
-import { CONFIG } from '../config.js?v=0e891ee027';
+import { I18n } from '../i18n.js?v=1451ad552e';
+import { CONFIG } from '../config.js?v=1451ad552e';
 
 // 仅首页模块使用的本地状态
 var featureScrollBound = false;
