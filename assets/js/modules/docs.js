@@ -2551,6 +2551,25 @@ function showDocumentError(docsContent, error) {
         }
     }
 
+    // 404：缺页友好态（非错误语义），并给出勘误入口
+    if (/_HTTP 404\b/.test(errorMessage)) {
+        const issueUrl = 'https://github.com/ErisPulse/ErisPulse/issues/new?title=' +
+            encodeURIComponent('[坏链接] ' + (currentDocPath || '')) +
+            '&body=' + encodeURIComponent('页面: ' + location.href + '\n\n来源链接:\n');
+        docsContent.innerHTML = `
+            <div class="docs-missing">
+                <i class="fas fa-file-circle-question" aria-hidden="true"></i>
+                <h3>${I18n.t('docs.missingTitle')}</h3>
+                <p>${I18n.t('docs.missingHint')}</p>
+                <div class="docs-missing-actions">
+                    <a href="#docs" class="docs-missing-btn">${I18n.t('docs.welcome')}</a>
+                    <a href="${issueUrl}" target="_blank" rel="noopener noreferrer" class="docs-missing-btn secondary">${I18n.t('docs.reportIssue')}</a>
+                </div>
+            </div>
+        `;
+        return;
+    }
+
     let errorHTML = `
         <div class="error-message" style="text-align: center; padding: 3rem 0;">
             <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: var(--danger); margin-bottom: 1rem;"></i>
