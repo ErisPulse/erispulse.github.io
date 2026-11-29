@@ -3,6 +3,32 @@
  * 所有静态配置（站点信息、文档源、API、OAuth、默认设置）集中于此。
  */
 
+/**
+ * 当前生效的 GitHub 镜像前缀。设置存在 localStorage（键见 STORAGE_KEYS.SETTINGS），
+ * 此处直接读取以免 config ↔ state 循环依赖；解析失败回退默认值。
+ * @returns {string}
+ */
+function ghProxy() {
+    try {
+        const raw = localStorage.getItem("erispulse-settings");
+        if (raw) {
+            const s = JSON.parse(raw);
+            if (s && typeof s.gh_proxy === "string") return normalizeGhProxy(s.gh_proxy);
+        }
+    } catch (e) {}
+    return DEFAULT_GH_PROXY;
+}
+
+const DEFAULT_GH_PROXY = "https://cdn.gh-proxy.org/";
+
+/** 镜像前缀规范化：去空白、补协议与结尾斜杠；空串/直连类值归一为空串 */
+function normalizeGhProxy(v) {
+    const s = String(v || "").trim();
+    if (!s || /^(direct|none|off)$/i.test(s)) return "";
+    const withProto = /^https?:\/\//i.test(s) ? s : "https://" + s;
+    return withProto.endsWith("/") ? withProto : withProto + "/";
+}
+
 export const CONFIG = {
   // 网站基础配置
   SITE: {
@@ -110,22 +136,27 @@ export const CONFIG = {
   ],
 
   // 文档配置
+  /**
+   * GitHub 镜像前缀：直连为空串；镜像为完整前缀（以 / 结尾）
+   * 读取顺序：state.userSettings.gh_proxy → 默认值；config 不依赖 state 模块，经全局读取
+   * @returns {string}
+   */
+  ghProxy,
+
   DOCS: {
-    baseUrl:
-      "https://cdn.gh-proxy.org/https://raw.githubusercontent.com/ErisPulse/ErisPulse/Develop/v2/docs/",
+    // 经 GitHub 镜像拉取的地址按当前代理源设置拼接（见 ghProxy()）
+    get baseUrl() { return ghProxy() + 'https://raw.githubusercontent.com/ErisPulse/ErisPulse/Develop/v2/docs/'; },
     githubBaseUrl:
       "https://github.com/ErisPulse/ErisPulse/edit/Develop/v2/docs/",
 
     // pyproject.toml
-    pyprojectUrl:
-      "https://cdn.gh-proxy.org/https://raw.githubusercontent.com/ErisPulse/ErisPulse/Develop/v2/pyproject.toml",
+    get pyprojectUrl() { return ghProxy() + 'https://raw.githubusercontent.com/ErisPulse/ErisPulse/Develop/v2/pyproject.toml'; },
     pyprojectRawUrl:
       "https://raw.githubusercontent.com/ErisPulse/ErisPulse/Develop/v2/pyproject.toml",
 
     // 索引文件配置
     index: {
-      cdnUrl:
-        "https://cdn.gh-proxy.org/https://raw.githubusercontent.com/ErisPulse/ErisPulse/Develop/v2/docs/_meta/",
+      get cdnUrl() { return ghProxy() + 'https://raw.githubusercontent.com/ErisPulse/ErisPulse/Develop/v2/docs/_meta/'; },
       githubUrl:
         "https://raw.githubusercontent.com/ErisPulse/ErisPulse/Develop/v2/docs/_meta/",
       mappingFile: "docs-mapping.json",
