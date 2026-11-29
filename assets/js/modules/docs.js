@@ -1131,6 +1131,23 @@ function focusResultItem(item) {
     item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+/** 搜索无结果上报：会话内同词去重，匿名聚合到工作台 */
+function logSearchGap(query) {
+    const q = String(query || '').trim().slice(0, 100);
+    if (q.length < 2) return;
+    try {
+        const seen = JSON.parse(sessionStorage.getItem('docs-gap-seen') || '[]');
+        if (seen.includes(q)) return;
+        seen.push(q);
+        sessionStorage.setItem('docs-gap-seen', JSON.stringify(seen));
+    } catch (e) {}
+    fetch('https://workbench.erisdev.com/api/public/search-gap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q, lang: I18n.getLang() }),
+    }).catch(() => {});
+}
+
 function performOverlaySearch(query) {
     if (!DocsIndexManager.searchIndex) {
         const resultsContainer = document.getElementById('overlay-search-results');
@@ -1154,6 +1171,7 @@ function displayOverlaySearchResults(results, query) {
     if (!resultsContainer) return;
 
     if (results.length === 0) {
+        logSearchGap(query);
         resultsContainer.innerHTML = `
             <div class="search-no-results">
                 <i class="fas fa-search"></i>
@@ -1865,8 +1883,18 @@ function renderDocFeedback(container, docPath) {
         <form class="docs-feedback-form" hidden>
             <textarea class="docs-feedback-text" maxlength="1000" rows="2" placeholder="${I18n.t('docs.feedback.comment')}"></textarea>
             <button type="submit" class="docs-feedback-send">${I18n.t('docs.feedback.send')}</button>
-        </form>`;
+        </form>
+        <div class="docs-feedback-help">
+            ${I18n.t('docs.needHelp')} <a href="https://github.com/ErisPulse/ErisPulse/discussions" target="_blank" rel="noopener noreferrer">${I18n.t('docs.askCommunity')}</a>
+            <span class="docs-feedback-help-sep" aria-hidden="true">·</span>
+            <a class="docs-feedback-issue" href="#" data-issue-link>${I18n.t('docs.reportIssue')}</a>
+        </div>`;
     container.appendChild(box);
+
+    // 勘误直达：预填文档路径的 GitHub Issue 表单
+    const issueUrl = 'https://github.com/ErisPulse/ErisPulse/issues/new?title=' + encodeURIComponent('[文档] ' + docPath) +
+        '&body=' + encodeURIComponent('页面: ' + location.href + '\n路径: docs/' + docPath + '\n\n问题描述:\n');
+    box.querySelector('[data-issue-link]').href = issueUrl;
 
     const statsEl = box.querySelector('.docs-feedback-stats');
     const form = box.querySelector('.docs-feedback-form');
