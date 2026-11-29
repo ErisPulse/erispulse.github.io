@@ -3,7 +3,7 @@
  * 提示消息、HTML 转义、相对时间等，被几乎所有功能模块使用。
  */
 
-import { I18n } from '../i18n.js?v=44fe6bd30a';
+import { I18n } from '../i18n.js?v=9850d674b2';
 
 /**
  * 显示一条短暂的浮动提示消息
