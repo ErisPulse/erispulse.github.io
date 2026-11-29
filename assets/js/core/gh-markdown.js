@@ -82,10 +82,12 @@ export function enhanceGitHubMarkdown(html) {
             var alert = doc.createElement('div');
             alert.className = 'markdown-alert markdown-alert-' + type.cls;
 
-            var title = doc.createElement('p');
-            title.className = 'markdown-alert-title';
-            title.innerHTML = '<i class="' + type.icon + '" aria-hidden="true"></i>' + type.label;
-            alert.appendChild(title);
+            // 无标题行：图标悬浮于正文开头，类型由颜色与图标传达
+            var icon = doc.createElement('i');
+            icon.className = type.icon + ' markdown-alert-icon';
+            icon.setAttribute('role', 'img');
+            icon.setAttribute('aria-label', type.label);
+            alert.appendChild(icon);
 
             // 剥离标记：标记独行则整段删除，否则保留剩余文本
             hit.textNode.nodeValue = hit.rest;
@@ -181,10 +183,11 @@ function enhanceErisDocTags(html) {
 
             var alert = doc.createElement('div');
             alert.className = 'markdown-alert markdown-alert-tip';
-            var title = doc.createElement('p');
-            title.className = 'markdown-alert-title';
-            title.innerHTML = '<i class="fas fa-lightbulb" aria-hidden="true"></i>Tips';
-            alert.appendChild(title);
+            var icon = doc.createElement('i');
+            icon.className = 'fas fa-lightbulb markdown-alert-icon';
+            icon.setAttribute('role', 'img');
+            icon.setAttribute('aria-label', 'Tips');
+            alert.appendChild(icon);
             for (var j = startIdx + 1; j <= closeIdx; j++) {
                 alert.appendChild(top[j]);
             }
