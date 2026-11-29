@@ -5,15 +5,15 @@
  * 本模块只负责 UI 绑定并委托调用。
  */
 
-import { CONFIG } from '../config.js?v=d09bf19a93';
-import { I18n } from '../i18n.js?v=d09bf19a93';
-import { state, saveUserSettings } from '../core/state.js?v=d09bf19a93';
-import { showMessage } from '../core/notify.js?v=d09bf19a93';
-import * as docs from './docs.js?v=d09bf19a93';
+import { CONFIG } from '../config.js?v=1083d2c46c';
+import { I18n } from '../i18n.js?v=1083d2c46c';
+import { state, saveUserSettings } from '../core/state.js?v=1083d2c46c';
+import { showMessage } from '../core/notify.js?v=1083d2c46c';
+import * as docs from './docs.js?v=1083d2c46c';
 
 /** 主题切换过渡结束后，卡面由实心恢复为毛玻璃的过渡时长（ms） */
 const THEME_SETTLE_MS = 220;
-import * as home from './home.js?v=d09bf19a93';
+import * as home from './home.js?v=1083d2c46c';
 
 // 仅设置模块使用的本地状态
 let currentTheme = 'light';
