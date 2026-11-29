@@ -49,6 +49,29 @@ function detectAlert(quote) {
     return null;
 }
 
+/**
+ * ErisPulse 标签预处理（markdown 源头，marked 之前）：
+ * {!--< tips >!--} … {!--< /tips >!--} 块转 [!TIP] 引用块，使内容走完整 markdown 渲染；
+ * 其余特殊标签行与孤儿闭合标记删除。围栏代码块内原样保留（风格规范页靠它展示标签原文）。
+ * @param {string} markdown 原始 markdown 文本
+ * @returns {string} 处理后的 markdown 文本
+ */
+export function preprocessErisTags(markdown) {
+    var parts = markdown.split(/^(```[^\n]*\n[\s\S]*?\n```[^\n]*)$/gm);
+    return parts.map(function (part, i) {
+        if (i % 2 === 1) return part;
+        return part
+            .replace(/^[ \t]*\{!--< tips >!--\}[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\{!--< \/tips >!--\}[ \t]*$/gm, function (m, body) {
+                var lines = body.split(/\r?\n/).map(function (l) {
+                    return l.trim() === '' ? '>' : '> ' + l.replace(/^>\s*/, '');
+                });
+                return '> [!TIP]\n' + lines.join('\n');
+            })
+            .replace(/^[ \t]*\{!--< (?:internal-use|ignore|deprecated|experimental) >!--\}[ \t]*\r?\n?/gm, '')
+            .replace(/^[ \t]*\{!--< \/tips >!--\}[ \t]*$/gm, '');
+    }).join('');
+}
+
 export function enhanceGitHubMarkdown(html) {
     if (!html) return html;
 
@@ -82,13 +105,6 @@ export function enhanceGitHubMarkdown(html) {
             var alert = doc.createElement('div');
             alert.className = 'markdown-alert markdown-alert-' + type.cls;
 
-            // 无标题行：图标悬浮于正文开头，类型由颜色与图标传达
-            var icon = doc.createElement('i');
-            icon.className = type.icon + ' markdown-alert-icon';
-            icon.setAttribute('role', 'img');
-            icon.setAttribute('aria-label', type.label);
-            alert.appendChild(icon);
-
             // 剥离标记：标记独行则整段删除，否则保留剩余文本
             hit.textNode.nodeValue = hit.rest;
             if (hit.container.textContent.trim() === '' && !hit.container.querySelector('img,code,a')) {
@@ -97,6 +113,17 @@ export function enhanceGitHubMarkdown(html) {
 
             while (quote.firstChild) {
                 alert.appendChild(quote.firstChild);
+            }
+            // 无标题行：图标内联到首个内容块开头，随文字基线对齐
+            var icon = doc.createElement('i');
+            icon.className = type.icon + ' markdown-alert-icon';
+            icon.setAttribute('role', 'img');
+            icon.setAttribute('aria-label', type.label);
+            var firstBlock = alert.firstElementChild;
+            if (firstBlock) {
+                firstBlock.insertBefore(icon, firstBlock.firstChild);
+            } else {
+                alert.appendChild(icon);
             }
             quote.parentNode.replaceChild(alert, quote);
             converted++;
