@@ -1,19 +1,78 @@
 /**
+ * GitHub 访问源设置：单选（镜像 / 直连 / 自定义）+ 自定义输入 + 测连接
+ */
+function setupGhProxySetting() {
+    const group = document.getElementById('gh-proxy-group');
+    if (!group) return;
+    const customBox = document.getElementById('gh-proxy-custom');
+    const customInput = document.getElementById('gh-proxy-custom-input');
+    const current = String(state.userSettings.gh_proxy ?? 'https://cdn.gh-proxy.org/');
+    const isCustom = current && current !== 'https://cdn.gh-proxy.org/';
+    group.querySelectorAll('input[name="gh-proxy"]').forEach(r => {
+        r.checked = isCustom ? r.value === 'custom' : r.value === current;
+    });
+    if (customInput) {
+        customInput.value = isCustom ? current : '';
+    }
+    if (customBox) customBox.classList.toggle('is-hidden', !isCustom);
+
+    const apply = (value) => {
+        state.userSettings.gh_proxy = value;
+        saveUserSettings();
+    };
+
+    group.addEventListener('change', () => {
+        const picked = group.querySelector('input[name="gh-proxy"]:checked');
+        if (!picked) return;
+        const custom = picked.value === 'custom';
+        if (customBox) customBox.classList.toggle('is-hidden', !custom);
+        if (!custom) { apply(picked.value); return; }
+        if (customInput) { customInput.focus(); apply(customInput.value.trim()); }
+    });
+
+    customInput && customInput.addEventListener('change', () => apply(customInput.value.trim()));
+
+    const testBtn = document.getElementById('gh-proxy-test-btn');
+    const result = document.getElementById('gh-proxy-test-result');
+    if (testBtn && result) {
+        testBtn.addEventListener('click', async () => {
+            result.textContent = I18n.t('settings.proxyTesting');
+            result.className = 'setting-status';
+            const url = CONFIG.ghProxy() + 'https://raw.githubusercontent.com/ErisPulse/ErisPulse/Develop/v2/pyproject.toml';
+            const t0 = performance.now();
+            try {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 8000);
+                const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+                clearTimeout(timer);
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const ms = Math.round(performance.now() - t0);
+                result.textContent = I18n.t('settings.proxyOk', { ms });
+                result.className = 'setting-status is-ok';
+            } catch (e) {
+                result.textContent = I18n.t('settings.proxyFail');
+                result.className = 'setting-status is-fail';
+            }
+        });
+    }
+}
+
+/**
  * 设置与主题：用户偏好持久化、主题切换、全局语言切换器、设置页表单
  *
  * 说明：语言切换的核心逻辑 handleLanguageSwitch 定义在 docs.js，
  * 本模块只负责 UI 绑定并委托调用。
  */
 
-import { CONFIG } from '../config.js?v=1083d2c46c';
-import { I18n } from '../i18n.js?v=1083d2c46c';
-import { state, saveUserSettings } from '../core/state.js?v=1083d2c46c';
-import { showMessage } from '../core/notify.js?v=1083d2c46c';
-import * as docs from './docs.js?v=1083d2c46c';
+import { CONFIG } from '../config.js?v=0e891ee027';
+import { I18n } from '../i18n.js?v=0e891ee027';
+import { state, saveUserSettings } from '../core/state.js?v=0e891ee027';
+import { showMessage } from '../core/notify.js?v=0e891ee027';
+import * as docs from './docs.js?v=0e891ee027';
 
 /** 主题切换过渡结束后，卡面由实心恢复为毛玻璃的过渡时长（ms） */
 const THEME_SETTLE_MS = 220;
-import * as home from './home.js?v=1083d2c46c';
+import * as home from './home.js?v=0e891ee027';
 
 // 仅设置模块使用的本地状态
 let currentTheme = 'light';
@@ -196,6 +255,7 @@ export function setupGlobalLangSwitcher() {
 // ==================== 设置页表单 ====================
 
 export function setupSettings() {
+    setupGhProxySetting();
     const themeToggle = document.getElementById('theme-toggle');
     if (themeToggle) {
         themeToggle.addEventListener('click', toggleTheme);
