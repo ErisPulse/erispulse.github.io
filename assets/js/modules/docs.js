@@ -6,16 +6,16 @@
  * updateLangSwitcherUI 也定义于此。
  */
 
-import { CONFIG } from '../config.js?v=f7ea24ec12';
-import { I18n } from '../i18n.js?v=f7ea24ec12';
-import { state, saveUserSettings } from '../core/state.js?v=f7ea24ec12';
-import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=f7ea24ec12';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=f7ea24ec12';
-import { DocsIndexManager } from './docs-index.js?v=f7ea24ec12';
-import { DocsContentCache } from './docs-cache.js?v=f7ea24ec12';
-import { renderModules } from './marketplace.js?v=f7ea24ec12';
-import { resetBanner } from './home.js?v=f7ea24ec12';
-import { updateView } from './nav.js?v=f7ea24ec12';
+import { CONFIG } from '../config.js?v=44fe6bd30a';
+import { I18n } from '../i18n.js?v=44fe6bd30a';
+import { state, saveUserSettings } from '../core/state.js?v=44fe6bd30a';
+import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=44fe6bd30a';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=44fe6bd30a';
+import { DocsIndexManager } from './docs-index.js?v=44fe6bd30a';
+import { DocsContentCache } from './docs-cache.js?v=44fe6bd30a';
+import { renderModules } from './marketplace.js?v=44fe6bd30a';
+import { resetBanner } from './home.js?v=44fe6bd30a';
+import { updateView } from './nav.js?v=44fe6bd30a';
 
 // 导航状态管理（仅文档模块内部使用）
 let currentNavState = 'categories'; // 'categories', 'documents', 'chapters'
@@ -820,10 +820,18 @@ function updateActiveChapter() {
  * 仅在激活项被遮挡时滚动，已在可见区域则不动，避免与主滚动条冲突。
  */
 function scrollChapterIntoView(activeItem) {
-    const sidebar = document.querySelector('.docs-sidebar');
-    if (!sidebar || !activeItem) return;
+    if (!activeItem) return;
 
-    const sidebarRect = sidebar.getBoundingClientRect();
+    // 最近的可滚动祖先：展开态为 .docs-nav-container，收起态为章节面板
+    let scroller = activeItem.parentElement;
+    while (scroller && scroller !== document.body) {
+        const oy = getComputedStyle(scroller).overflowY;
+        if (oy === 'auto' || oy === 'scroll') break;
+        scroller = scroller.parentElement;
+    }
+    if (!scroller || scroller === document.body) return;
+
+    const sidebarRect = scroller.getBoundingClientRect();
     const itemRect = activeItem.getBoundingClientRect();
 
     // 顶部 / 底部各留 60px 余量
@@ -834,15 +842,15 @@ function scrollChapterIntoView(activeItem) {
     if (itemTopRelativeToSidebar < margin) {
         // 激活项在可见区域上方，向上滚动
         const delta = itemTopRelativeToSidebar - margin;
-        sidebar.scrollTo({
-            top: sidebar.scrollTop + delta,
+        scroller.scrollTo({
+            top: scroller.scrollTop + delta,
             behavior: 'smooth'
         });
     } else if (itemBottomRelativeToSidebar > sidebarRect.height - margin) {
         // 激活项在可见区域下方，向下滚动
         const delta = itemBottomRelativeToSidebar - (sidebarRect.height - margin);
-        sidebar.scrollTo({
-            top: sidebar.scrollTop + delta,
+        scroller.scrollTo({
+            top: scroller.scrollTop + delta,
             behavior: 'smooth'
         });
     }
