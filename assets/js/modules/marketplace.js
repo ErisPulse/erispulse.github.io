@@ -2,12 +2,12 @@
  * 模块市场：分类 / 筛选 / 搜索 / 排序 / 渲染卡片、市场模态框（安装/文档）
  */
 
-import { CONFIG } from '../config.js?v=f7ea24ec12';
-import { I18n } from '../i18n.js?v=f7ea24ec12';
-import { state } from '../core/state.js?v=f7ea24ec12';
-import { showMessage } from '../core/notify.js?v=f7ea24ec12';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=f7ea24ec12';
-import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=f7ea24ec12';
+import { CONFIG } from '../config.js?v=44fe6bd30a';
+import { I18n } from '../i18n.js?v=44fe6bd30a';
+import { state } from '../core/state.js?v=44fe6bd30a';
+import { showMessage } from '../core/notify.js?v=44fe6bd30a';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=44fe6bd30a';
+import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=44fe6bd30a';
 
 // 标签云折叠阈值：全站标签上百个，默认只展示热度最高的若干项
 const TAG_PREVIEW_LIMIT = 18;
@@ -242,6 +242,8 @@ function resetFilters() {
 }
 
 export async function loadModuleData() {
+    // 首次进入市场：数据请求期间以骨架卡片占位，避免网格空窗
+    if (!state.allModules.length) renderGridSkeleton();
     try {
         const response = await fetch(CONFIG.API.packages);
         if (!response.ok) throw new Error('模块API请求失败');
@@ -258,6 +260,34 @@ export async function loadModuleData() {
         console.error('加载模块数据失败:', error);
         showError(I18n.t('market.loadFailed'));
     }
+}
+
+/** 数据请求期间的骨架占位卡片，结构与真实卡片对应 */
+function renderGridSkeleton() {
+    const grid = document.getElementById('modules-grid');
+    if (!grid) return;
+    const sk = (h, w) => `<div class="sk" style="height:${h}px;width:${w || '100%'}"></div>`;
+    let cards = '';
+    for (let i = 0; i < 8; i++) {
+        cards += `
+        <div class="module-card skeleton">
+            <div class="module-header">
+                <div class="sk sk-avatar"></div>
+                <div style="flex:1;min-width:0">
+                    ${sk(18, '55%')}
+                    ${sk(12, '42%', '6px')}
+                </div>
+            </div>
+            <p class="module-desc">${sk(13, '92%')}${sk(13, '74%', '8px')}</p>
+            <div class="sk" style="height:12px;width:34%;margin-top:12px"></div>
+            <div class="module-footer" style="margin-top:auto">
+                <div class="sk" style="height:22px;width:110px"></div>
+                <div style="display:flex;gap:8px">${sk(34, '92px')}${sk(34, '92px')}</div>
+            </div>
+        </div>
+    `;
+    }
+    grid.innerHTML = cards;
 }
 
 /**
