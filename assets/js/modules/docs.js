@@ -6,16 +6,16 @@
  * updateLangSwitcherUI 也定义于此。
  */
 
-import { CONFIG } from '../config.js?v=9850d674b2';
-import { I18n } from '../i18n.js?v=9850d674b2';
-import { state, saveUserSettings } from '../core/state.js?v=9850d674b2';
-import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=9850d674b2';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=9850d674b2';
-import { DocsIndexManager } from './docs-index.js?v=9850d674b2';
-import { DocsContentCache } from './docs-cache.js?v=9850d674b2';
-import { renderModules } from './marketplace.js?v=9850d674b2';
-import { resetBanner } from './home.js?v=9850d674b2';
-import { updateView } from './nav.js?v=9850d674b2';
+import { CONFIG } from '../config.js?v=d09bf19a93';
+import { I18n } from '../i18n.js?v=d09bf19a93';
+import { state, saveUserSettings } from '../core/state.js?v=d09bf19a93';
+import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=d09bf19a93';
+import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=d09bf19a93';
+import { DocsIndexManager } from './docs-index.js?v=d09bf19a93';
+import { DocsContentCache } from './docs-cache.js?v=d09bf19a93';
+import { renderModules } from './marketplace.js?v=d09bf19a93';
+import { resetBanner } from './home.js?v=d09bf19a93';
+import { updateView } from './nav.js?v=d09bf19a93';
 
 // 导航状态管理（仅文档模块内部使用）
 let currentNavState = 'categories'; // 'categories', 'documents', 'chapters'
@@ -1695,7 +1695,8 @@ function updateDocMeta(docPath, docsContent) {
 
 function _renderDocContent(docPath, markdownContent, commitInfo, targetLine, keyword, section = null) {
     const docsContent = document.getElementById('docs-content');
-    let htmlContent = marked.parse(markdownContent);
+    markdownContent = preprocessErisTags(markdownContent);
+    let htmlContent = marked.parse(markdownContent, { breaks: true });
 
     // GitHub Alerts（> [!NOTE] 等）转提示框
     htmlContent = enhanceGitHubMarkdown(htmlContent);
