@@ -2,18 +2,18 @@
  * 应用入口（原生 ES Module）
  */
 
-import { I18n } from "./i18n.js?v=1451ad552e";
-import { loadUserSettings } from "./core/state.js?v=1451ad552e";
-import { loadViews } from "./core/views.js?v=1451ad552e";
-import { setupNiceSelects } from "./core/nice-select.js?v=1451ad552e";
-import * as settings from "./modules/settings.js?v=1451ad552e";
-import * as nav from "./modules/nav.js?v=1451ad552e";
-import * as market from "./modules/marketplace.js?v=1451ad552e";
-import * as docs from "./modules/docs.js?v=1451ad552e";
-import { renderFriendLinks, renderDependencies } from "./modules/about.js?v=1451ad552e";
-import * as home from "./modules/home.js?v=1451ad552e";
-import { initLineField } from "./modules/linefield.js?v=1451ad552e";
-import { initReveal } from "./modules/reveal.js?v=1451ad552e";
+import { I18n } from "./i18n.js?v=4ec7b1af5b";
+import { loadUserSettings } from "./core/state.js?v=4ec7b1af5b";
+import { loadViews } from "./core/views.js?v=4ec7b1af5b";
+import { setupNiceSelects } from "./core/nice-select.js?v=4ec7b1af5b";
+import * as settings from "./modules/settings.js?v=4ec7b1af5b";
+import * as nav from "./modules/nav.js?v=4ec7b1af5b";
+import * as market from "./modules/marketplace.js?v=4ec7b1af5b";
+import * as docs from "./modules/docs.js?v=4ec7b1af5b";
+import { renderFriendLinks, renderDependencies } from "./modules/about.js?v=4ec7b1af5b";
+import * as home from "./modules/home.js?v=4ec7b1af5b";
+import { initLineField } from "./modules/linefield.js?v=4ec7b1af5b";
+import { initReveal } from "./modules/reveal.js?v=4ec7b1af5b";
 
 /** 加载页最长停留时间（ms）：启动链路卡住时的强制揭幕兜底 */
 const LOADER_MAX_WAIT_MS = 10000;
