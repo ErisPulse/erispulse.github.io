@@ -6,16 +6,16 @@
  * updateLangSwitcherUI 也定义于此。
  */
 
-import { CONFIG } from '../config.js?v=d09bf19a93';
-import { I18n } from '../i18n.js?v=d09bf19a93';
-import { state, saveUserSettings } from '../core/state.js?v=d09bf19a93';
-import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=d09bf19a93';
-import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=d09bf19a93';
-import { DocsIndexManager } from './docs-index.js?v=d09bf19a93';
-import { DocsContentCache } from './docs-cache.js?v=d09bf19a93';
-import { renderModules } from './marketplace.js?v=d09bf19a93';
-import { resetBanner } from './home.js?v=d09bf19a93';
-import { updateView } from './nav.js?v=d09bf19a93';
+import { CONFIG } from '../config.js?v=0e891ee027';
+import { I18n } from '../i18n.js?v=0e891ee027';
+import { state, saveUserSettings } from '../core/state.js?v=0e891ee027';
+import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=0e891ee027';
+import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=0e891ee027';
+import { DocsIndexManager } from './docs-index.js?v=0e891ee027';
+import { DocsContentCache } from './docs-cache.js?v=0e891ee027';
+import { renderModules } from './marketplace.js?v=0e891ee027';
+import { resetBanner } from './home.js?v=0e891ee027';
+import { updateView } from './nav.js?v=0e891ee027';
 
 // 导航状态管理（仅文档模块内部使用）
 let currentNavState = 'categories'; // 'categories', 'documents', 'chapters'
@@ -1021,6 +1021,18 @@ function setupDocumentationSearch() {
             openSearchOverlay();
         }
 
+        // 单键快捷键：焦点在输入类元素时不触发
+        const tag = (e.target.tagName || '').toLowerCase();
+        const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey;
+        if (!typing && e.key === '/') {
+            e.preventDefault();
+            openSearchOverlay();
+        }
+        if (!typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            const link = document.querySelector(e.key === 'ArrowLeft' ? '.doc-nav-prev' : '.doc-nav-next');
+            if (link) { e.preventDefault(); link.click(); }
+        }
+
         if (e.key === 'Escape') {
             closeSearchOverlay();
         }
@@ -1797,6 +1809,7 @@ function _renderDocContent(docPath, markdownContent, commitInfo, targetLine, key
         addCodeCopyButtons(docsContent);
         setupBackToTop();
         if (currentDocPath) renderDocFeedback(docsContent, currentDocPath);
+        renderInPageToc(docsContent);
     }, 100);
 }
 
@@ -1852,6 +1865,65 @@ function setupBackToTop() {
     if (backTopBound) return;
     backTopBound = true;
     const update = () => btn.classList.toggle('is-visible', window.scrollY > BACK_TO_TOP_THRESHOLD_PX);
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+}
+
+/** 页内小目录最少需要的标题数，不足则不渲染 */
+const INPAGE_TOC_MIN = 4;
+
+/**
+ * 页内小目录：正文右侧浮层，列出 h2/h3，随滚动高亮当前节。
+ * 标题少于 INPAGE_TOC_MIN 时隐藏（短文不需要）。
+ * @param {HTMLElement} container 正文容器
+ */
+function renderInPageToc(container) {
+    const old = document.getElementById('docs-inpage-toc');
+    if (old) old.remove();
+    const headers = [...container.querySelectorAll('h2, h3')].filter(h => h.id && !h.closest('.markdown-alert'));
+    if (headers.length < INPAGE_TOC_MIN) return;
+
+    const view = document.getElementById('docs-view');
+    if (!view) return;
+    const nav = document.createElement('nav');
+    nav.className = 'docs-inpage-toc';
+    nav.id = 'docs-inpage-toc';
+    nav.setAttribute('aria-label', I18n.t('docs.onThisPage'));
+    nav.innerHTML = '<div class="docs-inpage-toc-title">' + I18n.t('docs.onThisPage') + '</div>' +
+        headers.map(h => '<a href="#' + encodeURIComponent(h.id) + '" class="docs-inpage-toc-item level-' + h.tagName.toLowerCase() + '" data-target="' + escapeHtml(h.id) + '">' +
+            escapeHtml(h.textContent.replace(/\s+/g, ' ').trim().slice(0, 40)) + '</a>').join('');
+    view.appendChild(nav);
+
+    // 按正文卡片右缘定位；右侧空隙不足以容纳（宽 + 两侧间距）时隐藏
+    const place = () => {
+        const card = document.querySelector('.docs-main');
+        if (!card) return;
+        const gap = window.innerWidth - card.getBoundingClientRect().right;
+        const width = nav.offsetWidth || 210;
+        nav.classList.toggle('is-hidden', gap < width + 72);
+        nav.style.right = Math.max(16, (gap - width) / 2) + 'px';
+    };
+    window.addEventListener('resize', place, { passive: true });
+    place();
+
+    // 点击：平滑滚动到节（不触发 hash 路由）
+    nav.addEventListener('click', e => {
+        const a = e.target.closest('a[data-target]');
+        if (!a) return;
+        e.preventDefault();
+        const h = document.getElementById(a.dataset.target);
+        if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // 随滚动高亮：取视口上部 35% 带内最后一个已滚过的标题
+    const update = () => {
+        let current = headers[0];
+        const line = window.innerHeight * 0.35;
+        for (const h of headers) {
+            if (h.getBoundingClientRect().top <= line) current = h; else break;
+        }
+        nav.querySelectorAll('a').forEach(a => a.classList.toggle('active', a.dataset.target === current.id));
+    };
     window.addEventListener('scroll', update, { passive: true });
     update();
 }
@@ -2385,7 +2457,7 @@ function addDocumentMetaInfo(docsContent, docPath, commitInfo) {
         prevLink.style.border = '1px solid var(--border)';
         prevLink.innerHTML = `<i class="fas fa-arrow-left"></i> ${prevDoc.title}`;
         prevLink.style.fontSize = '0.9rem';
-        prevLink.classList.add('doc-nav-link');
+        prevLink.classList.add('doc-nav-link', 'doc-nav-prev');
 
         prevLink.addEventListener('mouseenter', function () {
             this.style.borderColor = 'var(--primary)';
@@ -2421,7 +2493,7 @@ function addDocumentMetaInfo(docsContent, docPath, commitInfo) {
         nextLink.style.border = '1px solid var(--border)';
         nextLink.innerHTML = ` ${nextDoc.title} <i class="fas fa-arrow-right"></i>`;
         nextLink.style.fontSize = '0.9rem';
-        nextLink.classList.add('doc-nav-link');
+        nextLink.classList.add('doc-nav-link', 'doc-nav-next');
 
         nextLink.addEventListener('mouseenter', function () {
             this.style.borderColor = 'var(--primary)';
@@ -2504,7 +2576,7 @@ function showDocumentError(docsContent, error) {
 
 function injectAiMaterialDownloads(docsContent) {
     var lang = I18n.getLang();
-    var baseUrl = 'https://cdn.gh-proxy.org/https://raw.githubusercontent.com/ErisPulse/ErisPulse/docs-generated/docs/' + lang + '/ai-support/';
+    var baseUrl = CONFIG.ghProxy() + 'https://raw.githubusercontent.com/ErisPulse/ErisPulse/docs-generated/docs/' + lang + '/ai-support/';
     var materials = {
         ModuleDev: { icon: 'fa-puzzle-piece', file: 'prompts/ErisPulse-ModuleDev.md' },
         AdapterDev: { icon: 'fa-plug', file: 'prompts/ErisPulse-AdapterDev.md' },
