@@ -6,16 +6,16 @@
  * updateLangSwitcherUI 也定义于此。
  */
 
-import { CONFIG } from '../config.js?v=c644e0bc94';
-import { I18n } from '../i18n.js?v=c644e0bc94';
-import { state, saveUserSettings } from '../core/state.js?v=c644e0bc94';
-import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=c644e0bc94';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=c644e0bc94';
-import { DocsIndexManager } from './docs-index.js?v=c644e0bc94';
-import { DocsContentCache } from './docs-cache.js?v=c644e0bc94';
-import { renderModules } from './marketplace.js?v=c644e0bc94';
-import { resetBanner } from './home.js?v=c644e0bc94';
-import { updateView } from './nav.js?v=c644e0bc94';
+import { CONFIG } from '../config.js?v=f7ea24ec12';
+import { I18n } from '../i18n.js?v=f7ea24ec12';
+import { state, saveUserSettings } from '../core/state.js?v=f7ea24ec12';
+import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=f7ea24ec12';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=f7ea24ec12';
+import { DocsIndexManager } from './docs-index.js?v=f7ea24ec12';
+import { DocsContentCache } from './docs-cache.js?v=f7ea24ec12';
+import { renderModules } from './marketplace.js?v=f7ea24ec12';
+import { resetBanner } from './home.js?v=f7ea24ec12';
+import { updateView } from './nav.js?v=f7ea24ec12';
 
 // 导航状态管理（仅文档模块内部使用）
 let currentNavState = 'categories'; // 'categories', 'documents', 'chapters'
@@ -774,6 +774,13 @@ function updateActiveChapter() {
     const chapterItems = document.querySelectorAll('.chapter-item');
 
     if (headers.length === 0 || chapterItems.length === 0) return;
+
+    // 首屏位于文档顶部时无标题进入视口，默认高亮首个章节
+    if (window.scrollY < BACK_TO_TOP_THRESHOLD_PX / 2 && !document.querySelector('.chapter-item.active')) {
+        const first = chapterItems[0];
+        const firstId = first.getAttribute('data-target');
+        if (firstId && [...headers].some(h => h.id === firstId)) first.classList.add('active');
+    }
 
     let lastActiveId = null;
 
@@ -1761,7 +1768,66 @@ function _renderDocContent(docPath, markdownContent, commitInfo, targetLine, key
 
             Prism.highlightElement(block);
         });
+
+        addCodeCopyButtons(docsContent);
+        setupBackToTop();
     }, 100);
+}
+
+/**
+ * 为正文内每个代码块添加复制按钮；已添加的跳过
+ * @param {HTMLElement} container 正文容器
+ */
+function addCodeCopyButtons(container) {
+    container.querySelectorAll('pre').forEach(pre => {
+        if (pre.querySelector('.docs-copy-btn')) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'docs-copy-btn';
+        btn.setAttribute('aria-label', I18n.t('docs.copyCode'));
+        btn.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i>';
+        btn.addEventListener('click', async () => {
+            const code = pre.querySelector('code');
+            const text = (code || pre).innerText;
+            try {
+                await navigator.clipboard.writeText(text);
+                btn.classList.add('is-copied');
+                btn.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i>';
+                setTimeout(() => {
+                    btn.classList.remove('is-copied');
+                    btn.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i>';
+                }, 1500);
+            } catch (e) {
+                showMessage(I18n.t('docs.copyFailed'), 'error');
+            }
+        });
+        pre.appendChild(btn);
+    });
+}
+
+/** 正文「回到顶部」按钮的显示阈值（px） */
+const BACK_TO_TOP_THRESHOLD_PX = 600;
+let backTopBound = false;
+
+/** 正文「回到顶部」按钮：滚动超过阈值时显示 */
+function setupBackToTop() {
+    const view = document.getElementById('docs-view');
+    if (!view) return;
+    let btn = view.querySelector('.docs-back-top');
+    if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'docs-back-top';
+        btn.setAttribute('aria-label', I18n.t('docs.backToTop'));
+        btn.innerHTML = '<i class="fas fa-arrow-up" aria-hidden="true"></i>';
+        btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+        view.appendChild(btn);
+    }
+    if (backTopBound) return;
+    backTopBound = true;
+    const update = () => btn.classList.toggle('is-visible', window.scrollY > BACK_TO_TOP_THRESHOLD_PX);
+    window.addEventListener('scroll', update, { passive: true });
+    update();
 }
 
 function scrollToKeyword(keyword) {
