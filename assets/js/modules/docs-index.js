@@ -4,8 +4,8 @@
  * 文档查询与全文搜索。
  */
 
-import { CONFIG } from '../config.js?v=1083d2c46c';
-import { I18n } from '../i18n.js?v=1083d2c46c';
+import { CONFIG } from '../config.js?v=0e891ee027';
+import { I18n } from '../i18n.js?v=0e891ee027';
 
 export const DocsIndexManager = (function () {
     let mappingCache = null;

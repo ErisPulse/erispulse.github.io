@@ -2,8 +2,8 @@
  * 关于页：贡献者列表 + 友情链接 + 依赖致谢渲染
  */
 
-import { CONFIG } from '../config.js?v=1083d2c46c';
-import { I18n } from '../i18n.js?v=1083d2c46c';
+import { CONFIG } from '../config.js?v=0e891ee027';
+import { I18n } from '../i18n.js?v=0e891ee027';
 
 function escapeHtml(str) {
     return String(str ?? '')
