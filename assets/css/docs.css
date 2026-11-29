@@ -26,6 +26,8 @@
 .docs-sidebar {
     position: sticky;
     top: 120px;
+    display: flex;
+    flex-direction: column;
     background: var(--card-bg);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
@@ -35,9 +37,20 @@
     padding: 1.3rem;
     height: fit-content;
     max-height: calc(100vh - 160px);
+    overflow: hidden;
+    z-index: 90;
+}
+
+/* 导航区独立滚动；搜索框与「返回」行始终可见 */
+.docs-nav-container {
+    min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    z-index: 90;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--primary-rgb), 0.2) transparent;
+    /* 底部渐隐提示可滚动 */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
 
 /* 侧边栏滚动条 */
@@ -67,7 +80,8 @@
 
 /* 侧边栏标题 */
 .docs-sidebar-header {
-    margin-bottom: 1rem;
+    flex-shrink: 0;
+    margin-bottom: 0.6rem;
     padding-bottom: 0.8rem;
     border-bottom: 1px solid var(--border);
     display: flex;
@@ -99,12 +113,16 @@
 
 /* 导航面包屑 */
 .docs-nav-breadcrumb {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: 0.4rem;
     margin-bottom: 0.75rem;
-    padding: 0 0.25rem 0.6rem 0.25rem;
+    padding: 0.35rem 0.25rem 0.6rem 0.25rem;
     border-bottom: 1px solid var(--border);
+    background: var(--card-bg);
 }
 
 .docs-nav-breadcrumb .breadcrumb-back {
@@ -149,7 +167,6 @@
 /* 导航容器 */
 .docs-nav-container {
     position: relative;
-    min-height: 200px;
 }
 
 /* 导航视图容器 */
@@ -523,45 +540,59 @@
     background: var(--card-bg);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
     border: 1px solid var(--border);
-    padding: 2.5rem 2.8rem;
+    padding: 2.25rem clamp(1.5rem, 4vw, 3.5rem);
     min-height: 600px;
     max-width: 100%;
     overflow-x: hidden;
     overflow-y: visible;
-    transition: box-shadow 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-        border-color 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
 
 
 
-/* 文档顶栏：面包屑与操作按钮并排一行（窄屏折为两行） */
+/* 文档面板：顶栏与正文同列，列宽上限 --doc-column-max，在面板内居中。
+   上限随布局变化：侧栏展开 860px；PC 侧栏收起 1100px；窄屏 100% */
 .docs-main {
+    --doc-column-max: 860px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, var(--doc-column-max));
     grid-template-areas:
-        "breadcrumb actions"
-        "content content";
-    column-gap: 1.5rem;
+        "topbar"
+        "content";
+    justify-content: center;
+    align-items: start;
+}
+
+/* 顶栏：面包屑在左、操作在右；窄屏折为上下两行 */
+.docs-topbar {
+    grid-area: topbar;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.4rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--border);
 }
 
 #docs-content,
 .docs-main > .markdown-content {
     grid-area: content;
-    max-width: 880px;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
 }
 
 /* 导航面包屑 - 页面顶部 */
 .docs-breadcrumb {
-    grid-area: breadcrumb;
     display: flex;
     align-items: center;
     gap: 0.1rem;
-    margin-bottom: 1.4rem;
+    margin-bottom: 0;
     padding: 0;
     background: none;
     border: none;
@@ -622,14 +653,9 @@
 
 /* 文档操作栏 */
 .docs-actions {
-    grid-area: actions;
     display: flex;
     gap: 0.4rem;
-    margin-bottom: 1.4rem;
-    padding: 0;
-    background: none;
-    border: none;
-    border-radius: 0;
+    margin-left: auto;
 }
 
 .docs-action-btn {
@@ -804,11 +830,17 @@
 
     /* 窄屏顶栏：面包屑与操作按钮上下两行，按钮保持横排小尺寸 */
     .docs-main {
+        --doc-column-max: 100%;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas:
-            "breadcrumb"
-            "actions"
-            "content";
+    }
+
+    .docs-topbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .docs-actions {
+        margin-left: 0;
     }
 
     .docs-breadcrumb {
@@ -1685,6 +1717,7 @@
 }
 
 .docs-chapter-bar {
+    position: relative;
     flex: 1;
     min-width: 0;
     background: var(--glass-bg);
@@ -1693,7 +1726,23 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-hover);
-    overflow: hidden;
+}
+
+/* 面板展开时：绝对定位铺满下方内容列，不挤压正文；实底避免正文透出 */
+.docs-chapter-bar.open {
+    overflow: visible;
+}
+
+.docs-chapter-bar.open .docs-chapter-bar-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin-top: 0.4rem;
+    background: var(--card-solid, var(--bg-t, #1c2027));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-hover);
 }
 
 .docs-chapter-bar-toggle {
@@ -1748,7 +1797,6 @@
 }
 
 .docs-chapter-bar-panel {
-    border-top: 1px solid var(--border);
     max-height: min(62vh, 560px);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -1829,6 +1877,10 @@
     grid-template-columns: minmax(0, 1fr);
 }
 
+.docs-layout.nav-in-bar .docs-main {
+    --doc-column-max: 1100px;
+}
+
 /* PC 收起按钮：常驻侧栏头部（≤991px 无意义，随侧栏进面板后隐藏） */
 .docs-sidebar-collapse-btn {
     display: none;
@@ -1862,4 +1914,140 @@
     .docs-chapter-bar-row {
         top: 66px;
     }
+}
+
+/* ==================== 正文：表格 / 代码块 / 外链 ==================== */
+
+
+/* 代码块：相对定位供复制按钮定位；右侧留出按钮位 */
+.markdown-content pre {
+    position: relative;
+}
+
+.docs-copy-btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.72rem;
+    font-family: inherit;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--bg-t) 75%, transparent);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--dur-fast, 0.15s) ease-out, color var(--dur-fast, 0.15s) ease-out, border-color var(--dur-fast, 0.15s) ease-out;
+}
+
+.markdown-content pre:hover .docs-copy-btn,
+.docs-copy-btn:focus-visible,
+.docs-copy-btn.is-copied {
+    opacity: 1;
+}
+
+.docs-copy-btn:hover {
+    color: var(--primary);
+    border-color: rgba(var(--primary-rgb), 0.4);
+}
+
+.docs-copy-btn.is-copied {
+    color: var(--ok-c);
+    border-color: var(--ok-bd);
+}
+
+/* 触屏设备无悬停，复制按钮常显 */
+@media (hover: none) {
+    .docs-copy-btn { opacity: 1; }
+}
+
+/* ==================== 正文：回到顶部 ==================== */
+
+.docs-back-top {
+    position: fixed;
+    right: 1.6rem;
+    bottom: 1.6rem;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    background: var(--card-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    box-shadow: var(--shadow-hover);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    transition: opacity var(--dur, 0.2s) ease-out, transform var(--dur, 0.2s) ease-out, visibility var(--dur, 0.2s);
+    z-index: 90;
+}
+
+.docs-back-top.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.docs-back-top:hover {
+    color: var(--primary);
+    border-color: rgba(var(--primary-rgb), 0.4);
+}
+
+/* ==================== 章节：点击区与首项高亮 ==================== */
+
+.chapter-item {
+    min-height: 36px;
+}
+
+.chapter-item.active .chapter-text {
+    font-weight: 600;
+}
+
+/* ==================== PC 收起态：目录按钮化 ====================
+   宽度 > 991px 且侧栏收起时，目录条收成与「恢复侧栏」同尺寸的按钮；
+   点击后目录面板以浮层形式铺满内容列宽度。移动端保持整行。 */
+@media (min-width: 992px) {
+    .docs-layout.nav-in-bar .docs-chapter-bar-row {
+        align-items: center;
+    }
+
+    .docs-layout.nav-in-bar .docs-chapter-bar {
+        flex: 0 0 auto;
+        width: auto;
+    }
+
+    .docs-layout.nav-in-bar .docs-chapter-bar-toggle {
+        width: auto;
+        min-height: 38px;
+        padding: 0 0.9rem 0 0.8rem;
+        gap: 0.5rem;
+        font-size: 0.86rem;
+    }
+
+    .docs-layout.nav-in-bar .docs-chapter-bar-label {
+        max-width: 220px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* 面板浮层铺满内容列：与正文列同宽 */
+    .docs-layout.nav-in-bar .docs-chapter-bar.open .docs-chapter-bar-panel {
+        left: 0;
+        width: min(760px, calc(100vw - 200px));
+        right: auto;
+    }
+}
+
+/* 恢复按钮与目录按钮同高 */
+.docs-sidebar-restore {
+    height: 38px;
+    width: 38px;
+    border-radius: var(--radius);
+    box-shadow: none;
 }
