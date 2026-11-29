@@ -2,12 +2,12 @@
  * 模块市场：分类 / 筛选 / 搜索 / 排序 / 渲染卡片、市场模态框（安装/文档）
  */
 
-import { CONFIG } from '../config.js?v=d09bf19a93';
-import { I18n } from '../i18n.js?v=d09bf19a93';
-import { state } from '../core/state.js?v=d09bf19a93';
-import { showMessage } from '../core/notify.js?v=d09bf19a93';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=d09bf19a93';
-import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=d09bf19a93';
+import { CONFIG } from '../config.js?v=1083d2c46c';
+import { I18n } from '../i18n.js?v=1083d2c46c';
+import { state } from '../core/state.js?v=1083d2c46c';
+import { showMessage, timeAgo } from '../core/notify.js?v=1083d2c46c';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=1083d2c46c';
+import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=1083d2c46c';
 
 // 标签云折叠阈值：全站标签上百个，默认只展示热度最高的若干项
 const TAG_PREVIEW_LIMIT = 18;
@@ -55,9 +55,10 @@ let sdkVersionOptions = getCachedSdkVersions();  // PyPI 实时版本（降序�
 let sortMode = 'default';
 let activeLang = '';        // 界面语言筛选（语言代码，空串表示不限）
 let tagsExpanded = false;
-let authorFilter = '';      // 作者筛选（来自点击卡片作者行；空串表示不限）
+let activeAuthors = new Set();   // 作者筛选（点击卡片作者行切换；空集表示不限）
 let allTags = [];           // [{ tag, count }]，按热度降序
 let allCategories = [];     // [{ id, count }]，按 config.js 的分类顺序
+let allAuthors = [];        // [{ name, count }]，按模块数降序
 
 export function setupMarketplace() {
     document.querySelectorAll('.category-btn').forEach(btn => {
@@ -105,6 +106,22 @@ export function setupMarketplace() {
             else activeTags.add(tag);
 
             renderTags();
+            renderModules();
+        });
+    }
+
+    // 作者筛选：多选，按钮由数据动态生成，使用事件委托
+    const authorBox = document.getElementById('market-author-filters');
+    if (authorBox) {
+        authorBox.addEventListener('click', (e) => {
+            const chip = e.target.closest('.filter-tag');
+            if (!chip) return;
+            const name = chip.dataset.author;
+            if (!name) return;
+            if (activeAuthors.has(name)) activeAuthors.delete(name);
+            else activeAuthors.add(name);
+            renderAuthors();
+            updateFilterCount();
             renderModules();
         });
     }
@@ -182,7 +199,8 @@ export function setupMarketplace() {
     const authorChip = document.getElementById('market-author-chip');
     if (authorChip) {
         authorChip.addEventListener('click', () => {
-            authorFilter = '';
+            activeAuthors.clear();
+            renderAuthors();
             updateFilterCount();
             renderModules();
         });
@@ -226,7 +244,7 @@ function resetFilters() {
     searchQuery = '';
     tagsExpanded = false;
     activeLang = '';
-    authorFilter = '';
+    activeAuthors.clear();
     updateFilterCount();
 
     const searchInput = document.getElementById('module-search');
@@ -237,6 +255,7 @@ function resetFilters() {
     if (sortSelect) sortSelect.value = 'default';
 
     renderCategories();
+    renderAuthors();
     renderTags();
     renderModules();
 }
@@ -260,6 +279,20 @@ export async function loadModuleData() {
         console.error('加载模块数据失败:', error);
         showError(I18n.t('market.loadFailed'));
     }
+}
+
+/** 新上架判定窗口（天）与默认排序里新上架占前排的位数 */
+const NEW_WINDOW_DAYS = 30;
+const NEW_FRONT_SLOTS = 6;
+
+/**
+ * 模块是否处于新上架窗口内（submitted_at 在 NEW_WINDOW_DAYS 天内）
+ * @param {object} pkg 模块条目
+ * @returns {boolean}
+ */
+function isNewArrival(pkg) {
+    const t = Date.parse(pkg.submitted_at) || 0;
+    return t > 0 && Date.now() - t <= NEW_WINDOW_DAYS * 86400000;
 }
 
 /** 数据请求期间的骨架占位卡片，结构与真实卡片对应 */
@@ -377,6 +410,20 @@ function buildFilterUI() {
 
     toggleHidden('market-tag-row', allTags.length === 0);
 
+    // 作者统计（隐藏条目不计入；只保留非空作者名）
+    const authorCounter = new Map();
+    collectAll().forEach(pkg => {
+        if (pkg.hidden || !pkg.author) return;
+        authorCounter.set(pkg.author, (authorCounter.get(pkg.author) || 0) + 1);
+    });
+    allAuthors = [...authorCounter.entries()]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    const knownAuthors = new Set(allAuthors.map(item => item.name));
+    activeAuthors = new Set([...activeAuthors].filter(name => knownAuthors.has(name)));
+
+    toggleHidden('market-author-row', allAuthors.length === 0);
+
     // 分类统计（隐藏条目与没有分类编号的条目不计入）
     const categoryCounter = new Map();
     collectAll().forEach(pkg => {
@@ -394,6 +441,7 @@ function buildFilterUI() {
     toggleHidden('market-category-row', allCategories.length === 0);
 
     renderTags();
+    renderAuthors();
     renderCategories();
 
     renderLangOptions();
@@ -497,6 +545,23 @@ function renderTags() {
     ].join('');
 
     I18n.applyTranslations();
+}
+
+/**
+ * 渲染作者筛选：已选作者始终可见，其余按模块数截断；作者数不多，不做折叠
+ */
+function renderAuthors() {
+    const box = document.getElementById('market-author-filters');
+    if (!box) return;
+    box.innerHTML = allAuthors
+        .map(item => authorChipHtml(item, activeAuthors.has(item.name)))
+        .join('');
+}
+
+function authorChipHtml(item, isActive) {
+    return `<button type="button" class="filter-tag filter-tag-author${isActive ? ' active' : ''}" data-author="${escapeHtml(item.name)}">
+        <i class="fas fa-user" aria-hidden="true"></i>${escapeHtml(item.name)}<span class="filter-tag-count">${item.count}</span>
+    </button>`;
 }
 
 function tagChipHtml(item, isActive) {
@@ -611,33 +676,96 @@ export async function renderModules() {
         return;
     }
 
-    modulesGrid.innerHTML = packagesToShow.map(cardHtml).join('');
+    // 伪分页：首批 PAGE_SIZE 张，滚动到底部由哨兵触发追加；先清空网格，移除骨架卡与上一轮的哨兵
+    if (cardObserver) { cardObserver.disconnect(); cardObserver = null; }
+    modulesGrid.innerHTML = '';
+    appendCards(packagesToShow.slice(0, PAGE_SIZE), 0);
+    if (packagesToShow.length > PAGE_SIZE) {
+        pendingPackages = packagesToShow.slice(PAGE_SIZE);
+        modulesGrid.appendChild(buildSentinel());
+        observeSentinel();
+    }
+}
 
-    document.querySelectorAll('[data-action="install"]').forEach(btn => {
-        btn.addEventListener('click', () => showInstallModal(btn.dataset.package));
-    });
+/** 每批渲染的卡片数 */
+const PAGE_SIZE = 24;
+/** 尚未渲染的条目（筛选/搜索变化时重建） */
+let pendingPackages = [];
+let cardObserver = null;
 
-    document.querySelectorAll('[data-action="docs"]').forEach(btn => {
-        btn.addEventListener('click', () => showDocsModal(btn.dataset.package, btn.dataset.repo));
-    });
-
-    document.querySelectorAll('[data-action="all-tags"]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleTagPopover(btn);
-        });
-    });
-
-    modulesGrid.querySelectorAll('.module-author').forEach(el => {
-        el.addEventListener('click', () => {
-            authorFilter = el.dataset.author || '';
-            updateFilterCount();
-            renderModules();
-        });
-    });
-
+/**
+ * 追加一批卡片并绑定事件；入场动画延迟按批内索引计算，不随总数累加
+ * @param {Array<object>} packages 本批条目
+ * @param {number} startIndex 本批在完整列表中的起始位
+ */
+function appendCards(packages, startIndex) {
+    const modulesGrid = document.getElementById('modules-grid');
+    if (!modulesGrid) return;
+    const sentinel = modulesGrid.querySelector('.module-grid-sentinel');
+    const frag = document.createElement('div');
+    frag.innerHTML = packages.map((pkg, i) => cardHtml(pkg, startIndex + i)).join('');
+    const nodes = [...frag.children];
+    nodes.forEach(n => modulesGrid.insertBefore(n, sentinel));
+    bindCardEvents(nodes);
     // 卡片内的 data-i18n 文本需要按当前语言落位
     I18n.applyTranslations();
+}
+
+/** 为一批卡片绑定交互（作用域限定在传入节点内，避免重复绑定） */
+function bindCardEvents(nodes) {
+    nodes.forEach(card => {
+        card.querySelectorAll('[data-action="install"]').forEach(btn => {
+            btn.addEventListener('click', () => showInstallModal(btn.dataset.package));
+        });
+        card.querySelectorAll('[data-action="docs"]').forEach(btn => {
+            btn.addEventListener('click', () => showDocsModal(btn.dataset.package, btn.dataset.repo));
+        });
+        card.querySelectorAll('[data-action="all-tags"]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleTagPopover(btn);
+            });
+        });
+        card.querySelectorAll('.module-author').forEach(el => {
+            el.addEventListener('click', () => {
+                const a = el.dataset.author || '';
+                if (!a) return;
+                // 再点同一作者取消；卡片作者行在选中时带高亮态
+                if (activeAuthors.has(a)) activeAuthors.delete(a);
+                else activeAuthors.add(a);
+                renderAuthors();
+                updateFilterCount();
+                renderModules();
+            });
+        });
+    });
+}
+
+function buildSentinel() {
+    const s = document.createElement('div');
+    s.className = 'module-grid-sentinel';
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+}
+
+/** 哨兵进入视口即追加下一批；全部渲染完解除观察 */
+function observeSentinel() {
+    const modulesGrid = document.getElementById('modules-grid');
+    if (!modulesGrid) return;
+    if (cardObserver) cardObserver.disconnect();
+    const sentinel = modulesGrid.querySelector('.module-grid-sentinel');
+    if (!sentinel) return;
+    cardObserver = new IntersectionObserver(entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        const batch = pendingPackages.slice(0, PAGE_SIZE);
+        pendingPackages = pendingPackages.slice(PAGE_SIZE);
+        appendCards(batch, 0);
+        if (!pendingPackages.length) {
+            cardObserver.disconnect();
+            sentinel.remove();
+        }
+    }, { rootMargin: '600px 0px' });
+    cardObserver.observe(sentinel);
 }
 
 function cardHtml(pkg, index) {
@@ -646,6 +774,9 @@ function cardHtml(pkg, index) {
         // 分类：编号由后端存储，名称按当前语言渲染
         pkgCategoryKey
             ? `<span class="module-badge badge-category"><i class="fas fa-layer-group"></i> <span data-i18n="category.${pkgCategoryKey}">${escapeHtml(categoryLabel(pkg.category))}</span></span>`
+            : '',
+        isNewArrival(pkg)
+            ? `<span class="module-badge badge-new" data-i18n="market.badgeNew">${I18n.t('market.badgeNew')}</span>`
             : '',
         pkg.featured
             ? `<span class="module-badge badge-featured"><i class="fas fa-star"></i> <span data-i18n="market.filter.featured">${I18n.t('market.filter.featured')}</span></span>`
@@ -662,7 +793,7 @@ function cardHtml(pkg, index) {
     ].join('');
 
     return `
-        <div class="module-card${pkg.featured ? ' is-featured' : ''}" data-package="${escapeHtml(pkg.package)}" style="animation-delay: ${index * 0.05}s">
+        <div class="module-card${pkg.featured ? ' is-featured' : ''}" data-package="${escapeHtml(pkg.package)}" style="animation-delay: ${(index % PAGE_SIZE) * 0.04}s">
             <div class="module-header">
                 <div class="module-icon module-logo">
                     ${moduleLogoHtml(pkg)}
@@ -680,7 +811,7 @@ function cardHtml(pkg, index) {
             ${cardI18nHtml(pkg.i18n)}
             <div class="module-footer">
                 <div class="module-footer-info">
-                    <div class="module-author" data-author="${escapeHtml(pkg.author)}" role="button" tabindex="0" title="${escapeHtml(I18n.t('market.filterByAuthor'))} · ${escapeHtml(pkg.author)}">${authorAvatarHtml(pkg)}<span>${escapeHtml(pkg.author)}</span></div>
+                    <div class="module-author${activeAuthors.has(pkg.author) ? ' is-active' : ''}" data-author="${escapeHtml(pkg.author)}" role="button" tabindex="0" title="${escapeHtml(I18n.t('market.filterByAuthor'))} · ${escapeHtml(pkg.author)}">${authorAvatarHtml(pkg)}<span>${escapeHtml(pkg.author)}</span></div>
                     ${pkg.min_sdk_version ? `<div class="module-sdk"><i class="fas fa-code-branch"></i> SDK ≥ ${escapeHtml(pkg.min_sdk_version)}</div>` : ''}
                 </div>
                 <div class="module-actions">
@@ -785,8 +916,9 @@ function applyFilters() {
         packages = packages.filter(pkg => pkg.tags.some(tag => activeTags.has(tag)));
     }
 
-    if (authorFilter) {
-        packages = packages.filter(pkg => pkg.author === authorFilter);
+    // 作者多选取并集：命中任意一个所选作者即展示
+    if (activeAuthors.size > 0) {
+        packages = packages.filter(pkg => activeAuthors.has(pkg.author));
     }
 
     // 界面语言：单选，条目的 i18n 列表大小写不敏感命中
@@ -829,8 +961,17 @@ function sortPackages(packages) {
     } else if (sortMode === 'newest') {
         sorted.sort((a, b) => (Date.parse(b.submitted_at) || 0) - (Date.parse(a.submitted_at) || 0));
     } else {
-        // 默认排序：推荐位置顶；Array#sort 稳定，其余保持索引文件顺序
-        sorted.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+        // 默认排序：前 NEW_FRONT_SLOTS 位给新上架（按上架时间倒序），其后推荐置顶；
+        // Array#sort 稳定，其余保持索引文件顺序
+        const fresh = sorted.filter(isNewArrival).sort((a, b) =>
+            (Date.parse(b.submitted_at) || 0) - (Date.parse(a.submitted_at) || 0));
+        const freshTop = new Set(fresh.slice(0, NEW_FRONT_SLOTS));
+        sorted.sort((a, b) => {
+            const fa = freshTop.has(a), fb = freshTop.has(b);
+            if (fa !== fb) return fa ? -1 : 1;
+            if (fa && fb) return (Date.parse(b.submitted_at) || 0) - (Date.parse(a.submitted_at) || 0);
+            return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+        });
     }
 
     return sorted;
@@ -853,13 +994,13 @@ function updateFilterSummary(count) {
 
 function hasActiveFilters() {
     return activeFlags.size > 0 || activeCategories.size > 0 || activeTags.size > 0 ||
-        Boolean(sdkCeiling) || Boolean(activeLang) || Boolean(authorFilter) || Boolean(searchQuery);
+        Boolean(sdkCeiling) || Boolean(activeLang) || activeAuthors.size > 0 || Boolean(searchQuery);
 }
 
 /** 折叠条角标与作者筛选 chip 的同步 */
 function updateFilterCount() {
-    const n = activeFlags.size + activeCategories.size + activeTags.size
-        + (sdkCeiling ? 1 : 0) + (activeLang ? 1 : 0) + (authorFilter ? 1 : 0) + (searchQuery ? 1 : 0);
+    const n = activeFlags.size + activeCategories.size + activeTags.size + activeAuthors.size
+        + (sdkCeiling ? 1 : 0) + (activeLang ? 1 : 0) + (searchQuery ? 1 : 0);
     const el = document.getElementById('market-filter-count');
     if (el) {
         el.textContent = n;
@@ -867,9 +1008,14 @@ function updateFilterCount() {
     }
     const chip = document.getElementById('market-author-chip');
     if (chip) {
-        chip.classList.toggle('is-hidden', !authorFilter);
+        chip.classList.toggle('is-hidden', activeAuthors.size === 0);
         const nm = document.getElementById('market-author-chip-name');
-        if (nm) nm.textContent = authorFilter;
+        if (nm) {
+            const names = [...activeAuthors];
+            nm.textContent = names.length > 1
+                ? I18n.t('market.authorChipMulti', { name: names[0], n: names.length - 1 })
+                : (names[0] || '');
+        }
     }
 }
 
@@ -1043,7 +1189,7 @@ export async function showInstallModal(packageName) {
         <p>${escapeHtml(pkg.description)}</p>
 
         <h4 style="margin-top: 1.5rem;">${I18n.t('market.installCmd')}</h4>
-        <pre style="background: var(--bg); padding: 1rem; border-radius: var(--radius);"><code>epsdk install ${escapeHtml(pkg.package)}</code></pre>
+        <pre style="background: var(--bg); padding: 1rem; border-radius: var(--radius);"><code>epsdk install ${escapeHtml(pkg.name)}</code></pre>
 
         ${pkg.min_sdk_version ? `
         <h4 style="margin-top: 1.5rem;">${I18n.t('market.minSdkVersion')}</h4>
