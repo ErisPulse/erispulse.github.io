@@ -330,6 +330,7 @@ export const I18n = (function () {
       "docs.backToCategories": "返回分类",
       "docs.backToDocs": "返回文档",
       "docs.toc": "目录",
+      "docs.copyCode": "复制代码", "docs.copyFailed": "复制失败", "docs.backToTop": "回到顶部",
       "docs.linkCopied": "链接已复制到剪贴板",
       "docs.linkCopyFailed": "复制失败，请手动复制链接",
       "docs.linkWarning":
@@ -813,6 +814,7 @@ export const I18n = (function () {
       "docs.backToCategories": "Back to Categories",
       "docs.backToDocs": "Back to Docs",
       "docs.toc": "Table of Contents",
+      "docs.copyCode": "Copy code", "docs.copyFailed": "Copy failed", "docs.backToTop": "Back to top",
       "docs.linkCopied": "Link copied to clipboard",
       "docs.linkCopyFailed": "Copy failed, please copy the link manually",
       "docs.linkWarning":
@@ -1297,6 +1299,7 @@ export const I18n = (function () {
       "docs.backToCategories": "返回分類",
       "docs.backToDocs": "返回文檔",
       "docs.toc": "目錄",
+      "docs.copyCode": "複製程式碼", "docs.copyFailed": "複製失敗", "docs.backToTop": "回到頂部",
       "docs.linkCopied": "連結已複製到剪貼簿",
       "docs.linkCopyFailed": "複製失敗，請手動複製連結",
       "docs.linkWarning":
@@ -1771,6 +1774,7 @@ export const I18n = (function () {
       "docs.backToCategories": "カテゴリに戻る",
       "docs.backToDocs": "ドキュメントに戻る",
       "docs.toc": "目次",
+      "docs.copyCode": "コードをコピー", "docs.copyFailed": "コピーに失敗しました", "docs.backToTop": "トップへ戻る",
       "docs.linkCopied": "リンクがクリップボードにコピーされました",
       "docs.linkCopyFailed": "コピーに失敗しました。リンクを手動でコピーしてください",
       "docs.linkWarning":
@@ -2251,6 +2255,7 @@ export const I18n = (function () {
       "docs.backToCategories": "К категориям",
       "docs.backToDocs": "К документации",
       "docs.toc": "Содержание",
+      "docs.copyCode": "Копировать код", "docs.copyFailed": "Не удалось скопировать", "docs.backToTop": "Наверх",
       "docs.linkCopied": "Ссылка скопирована в буфер обмена",
       "docs.linkCopyFailed": "Не удалось скопировать. Скопируйте ссылку вручную",
       "docs.linkWarning":
