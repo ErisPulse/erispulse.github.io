@@ -2,12 +2,12 @@
  * 模块市场：分类 / 筛选 / 搜索 / 排序 / 渲染卡片、市场模态框（安装/文档）
  */
 
-import { CONFIG } from '../config.js?v=44fe6bd30a';
-import { I18n } from '../i18n.js?v=44fe6bd30a';
-import { state } from '../core/state.js?v=44fe6bd30a';
-import { showMessage } from '../core/notify.js?v=44fe6bd30a';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=44fe6bd30a';
-import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=44fe6bd30a';
+import { CONFIG } from '../config.js?v=ef86e49546';
+import { I18n } from '../i18n.js?v=ef86e49546';
+import { state } from '../core/state.js?v=ef86e49546';
+import { showMessage } from '../core/notify.js?v=ef86e49546';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=ef86e49546';
+import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=ef86e49546';
 
 // 标签云折叠阈值：全站标签上百个，默认只展示热度最高的若干项
 const TAG_PREVIEW_LIMIT = 18;
@@ -578,6 +578,18 @@ function authorAvatarHtml(pkg) {
     return `<img class="author-ava" src="${ava}?size=64" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
 }
 
+/**
+ * 模块站点地址解析：索引 erisdev_site 优先，托管域名表兜底；裸域名补 https，其余协议视为无站点
+ * @param {object} pkg 模块条目
+ * @param {Map<string, string>} siteMap 托管域名映射（type:name → fqdn）
+ * @returns {string} https 站点地址，无则空串
+ */
+function resolveSiteUrl(pkg, siteMap) {
+    const raw = String(pkg.erisdev_site || siteMap.get(pkg.type + ':' + pkg.name) || '');
+    const url = raw && !raw.includes(':') ? 'https://' + raw : raw;
+    return url.startsWith('https://') ? url : '';
+}
+
 export async function renderModules() {
     const modulesGrid = document.getElementById('modules-grid');
     if (!modulesGrid) return;
@@ -588,9 +600,7 @@ export async function renderModules() {
 
     const packagesToShow = applyFilters().map(p => {
         // 索引存完整地址，公开接口存裸域名；仅接受 https，其余视为无网站
-        const raw = String(p.erisdev_site || siteMap.get(p.type + ':' + p.name) || '');
-        const url = raw && !raw.includes(':') ? 'https://' + raw : raw;
-        return { ...p, _site: url.startsWith('https://') ? url : '' };
+        return { ...p, _site: resolveSiteUrl(p, siteMap) };
     });
     updateFilterSummary(packagesToShow.length);
 
@@ -1020,9 +1030,10 @@ export function setupModals() {
     });
 }
 
-export function showInstallModal(packageName) {
+export async function showInstallModal(packageName) {
     const pkg = findPackage(packageName);
     if (!pkg) return;
+    const siteUrl = resolveSiteUrl(pkg, await loadSiteMap());
 
     const modal = document.getElementById('module-modal');
     const modalContent = document.getElementById('module-modal-content');
@@ -1061,7 +1072,7 @@ export function showInstallModal(packageName) {
         ${pkg.repository ? `
         <h4 style="margin-top: 1.5rem;">${I18n.t('modal.repoInfo')}</h4>
         <p><a href="${escapeHtml(pkg.repository)}" target="_blank">${I18n.t('modal.viewSource')}</a></p>
-        ${pkg._site ? `<p><a href="${escapeHtml(pkg._site)}" target="_blank" rel="noopener noreferrer">${I18n.t('market.moduleSite')}</a> · ${escapeHtml(pkg._site)}</p>` : ''}
+        ${siteUrl ? `<p><a href="${escapeHtml(siteUrl)}" target="_blank" rel="noopener noreferrer">${I18n.t('market.moduleSite')}</a> · ${escapeHtml(siteUrl)}</p>` : ''}
         ` : ''}
     `;
 
