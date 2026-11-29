@@ -2,12 +2,12 @@
  * 模块市场：分类 / 筛选 / 搜索 / 排序 / 渲染卡片、市场模态框（安装/文档）
  */
 
-import { CONFIG } from '../config.js?v=c644e0bc94';
-import { I18n } from '../i18n.js?v=c644e0bc94';
-import { state } from '../core/state.js?v=c644e0bc94';
-import { showMessage } from '../core/notify.js?v=c644e0bc94';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=c644e0bc94';
-import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=c644e0bc94';
+import { CONFIG } from '../config.js?v=f7ea24ec12';
+import { I18n } from '../i18n.js?v=f7ea24ec12';
+import { state } from '../core/state.js?v=f7ea24ec12';
+import { showMessage } from '../core/notify.js?v=f7ea24ec12';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=f7ea24ec12';
+import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=f7ea24ec12';
 
 // 标签云折叠阈值：全站标签上百个，默认只展示热度最高的若干项
 const TAG_PREVIEW_LIMIT = 18;
