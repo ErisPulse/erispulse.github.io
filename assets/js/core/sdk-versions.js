@@ -5,7 +5,7 @@
  * 代理不可用时直连 PyPI 的 JSON API（允许跨域）。
  */
 
-import { CONFIG } from '../config.js?v=f7ea24ec12';
+import { CONFIG } from '../config.js?v=44fe6bd30a';
 
 // 缓存 10 分钟
 const CACHE_TTL = 10 * 60 * 1000;
