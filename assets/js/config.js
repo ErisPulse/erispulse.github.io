@@ -53,7 +53,7 @@ export const CONFIG = {
     },
     {
       name: "tomlclass",
-      version: ">=0.3.2",
+      version: ">=0.4.0,<0.5",
       url: "https://pypi.org/project/tomlclass/",
       description: "TOML 无损解析与声明式配置类",
       icon: "fas fa-file-code",
@@ -146,7 +146,7 @@ export const CONFIG = {
     // 文档内容缓存配置
     contentCache: {
       expiry: 4 * 60 * 60 * 1000, // 4小时
-      keyPrefix: "erispulse-doc-content:",
+      keyPrefix: "erispulse-doc-content:v2",
       indexKey: "erispulse-doc-content-index",
     },
   },
