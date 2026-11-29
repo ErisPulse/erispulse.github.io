@@ -330,7 +330,7 @@ export const I18n = (function () {
       "docs.backToCategories": "返回分类",
       "docs.backToDocs": "返回文档",
       "docs.toc": "目录",
-      "docs.copyCode": "复制代码", "docs.copyFailed": "复制失败", "docs.backToTop": "回到顶部",
+      "docs.copyCode": "复制代码", "docs.copyFailed": "复制失败", "docs.backToTop": "回到顶部", "docs.feedback.title": "这篇文档对你有帮助吗？", "docs.feedback.up": "有帮助", "docs.feedback.down": "没帮助", "docs.feedback.thanks": "感谢反馈！", "docs.feedback.comment": "补充说明哪里没讲清楚（可选）", "docs.feedback.send": "发送", "docs.feedback.helpful": "{n} 人觉得有帮助", "docs.feedback.failed": "反馈提交失败，稍后再试",
       "docs.linkCopied": "链接已复制到剪贴板",
       "docs.linkCopyFailed": "复制失败，请手动复制链接",
       "docs.linkWarning":
@@ -814,7 +814,7 @@ export const I18n = (function () {
       "docs.backToCategories": "Back to Categories",
       "docs.backToDocs": "Back to Docs",
       "docs.toc": "Table of Contents",
-      "docs.copyCode": "Copy code", "docs.copyFailed": "Copy failed", "docs.backToTop": "Back to top",
+      "docs.copyCode": "Copy code", "docs.copyFailed": "Copy failed", "docs.backToTop": "Back to top", "docs.feedback.title": "Was this page helpful?", "docs.feedback.up": "Helpful", "docs.feedback.down": "Not helpful", "docs.feedback.thanks": "Thanks for your feedback!", "docs.feedback.comment": "Tell us what's missing (optional)", "docs.feedback.send": "Send", "docs.feedback.helpful": "{n} people found this helpful", "docs.feedback.failed": "Failed to submit feedback, try again later",
       "docs.linkCopied": "Link copied to clipboard",
       "docs.linkCopyFailed": "Copy failed, please copy the link manually",
       "docs.linkWarning":
@@ -1299,7 +1299,7 @@ export const I18n = (function () {
       "docs.backToCategories": "返回分類",
       "docs.backToDocs": "返回文檔",
       "docs.toc": "目錄",
-      "docs.copyCode": "複製程式碼", "docs.copyFailed": "複製失敗", "docs.backToTop": "回到頂部",
+      "docs.copyCode": "複製程式碼", "docs.copyFailed": "複製失敗", "docs.backToTop": "回到頂部", "docs.feedback.title": "這篇文件對你有幫助嗎？", "docs.feedback.up": "有幫助", "docs.feedback.down": "沒幫助", "docs.feedback.thanks": "感謝回饋！", "docs.feedback.comment": "補充說明哪裡沒講清楚（可選）", "docs.feedback.send": "發送", "docs.feedback.helpful": "{n} 人覺得有幫助", "docs.feedback.failed": "回饋提交失敗，稍後再試",
       "docs.linkCopied": "連結已複製到剪貼簿",
       "docs.linkCopyFailed": "複製失敗，請手動複製連結",
       "docs.linkWarning":
@@ -1774,7 +1774,7 @@ export const I18n = (function () {
       "docs.backToCategories": "カテゴリに戻る",
       "docs.backToDocs": "ドキュメントに戻る",
       "docs.toc": "目次",
-      "docs.copyCode": "コードをコピー", "docs.copyFailed": "コピーに失敗しました", "docs.backToTop": "トップへ戻る",
+      "docs.copyCode": "コードをコピー", "docs.copyFailed": "コピーに失敗しました", "docs.backToTop": "トップへ戻る", "docs.feedback.title": "このページは役に立ちましたか？", "docs.feedback.up": "役に立った", "docs.feedback.down": "役に立たなかった", "docs.feedback.thanks": "フィードバックありがとうございます！", "docs.feedback.comment": "足りない点があれば教えてください（任意）", "docs.feedback.send": "送信", "docs.feedback.helpful": "{n} 人が役に立ったと評価", "docs.feedback.failed": "フィードバックの送信に失敗しました",
       "docs.linkCopied": "リンクがクリップボードにコピーされました",
       "docs.linkCopyFailed": "コピーに失敗しました。リンクを手動でコピーしてください",
       "docs.linkWarning":
@@ -2255,7 +2255,7 @@ export const I18n = (function () {
       "docs.backToCategories": "К категориям",
       "docs.backToDocs": "К документации",
       "docs.toc": "Содержание",
-      "docs.copyCode": "Копировать код", "docs.copyFailed": "Не удалось скопировать", "docs.backToTop": "Наверх",
+      "docs.copyCode": "Копировать код", "docs.copyFailed": "Не удалось скопировать", "docs.backToTop": "Наверх", "docs.feedback.title": "Была ли эта страница полезной?", "docs.feedback.up": "Полезно", "docs.feedback.down": "Не полезно", "docs.feedback.thanks": "Спасибо за отзыв!", "docs.feedback.comment": "Что стоит пояснить подробнее (необязательно)", "docs.feedback.send": "Отправить", "docs.feedback.helpful": "{n} чел. считают страницу полезной", "docs.feedback.failed": "Не удалось отправить отзыв, попробуйте позже",
       "docs.linkCopied": "Ссылка скопирована в буфер обмена",
       "docs.linkCopyFailed": "Не удалось скопировать. Скопируйте ссылку вручную",
       "docs.linkWarning":
