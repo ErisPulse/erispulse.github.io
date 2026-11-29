@@ -2,12 +2,12 @@
  * 模块市场：分类 / 筛选 / 搜索 / 排序 / 渲染卡片、市场模态框（安装/文档）
  */
 
-import { CONFIG } from '../config.js?v=0e891ee027';
-import { I18n } from '../i18n.js?v=0e891ee027';
-import { state } from '../core/state.js?v=0e891ee027';
-import { showMessage, timeAgo } from '../core/notify.js?v=0e891ee027';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=0e891ee027';
-import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=0e891ee027';
+import { CONFIG } from '../config.js?v=1451ad552e';
+import { I18n } from '../i18n.js?v=1451ad552e';
+import { state } from '../core/state.js?v=1451ad552e';
+import { showMessage, timeAgo } from '../core/notify.js?v=1451ad552e';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=1451ad552e';
+import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=1451ad552e';
 
 // 标签云折叠阈值：全站标签上百个，默认只展示热度最高的若干项
 const TAG_PREVIEW_LIMIT = 18;
@@ -281,9 +281,8 @@ export async function loadModuleData() {
     }
 }
 
-/** 新上架判定窗口（天）与默认排序里新上架占前排的位数 */
+/** 新上架判定窗口（天） */
 const NEW_WINDOW_DAYS = 30;
-const NEW_FRONT_SLOTS = 6;
 
 /**
  * 模块是否处于新上架窗口内（submitted_at 在 NEW_WINDOW_DAYS 天内）
@@ -961,16 +960,14 @@ function sortPackages(packages) {
     } else if (sortMode === 'newest') {
         sorted.sort((a, b) => (Date.parse(b.submitted_at) || 0) - (Date.parse(a.submitted_at) || 0));
     } else {
-        // 默认排序：前 NEW_FRONT_SLOTS 位给新上架（按上架时间倒序），其后推荐置顶；
-        // Array#sort 稳定，其余保持索引文件顺序
-        const fresh = sorted.filter(isNewArrival).sort((a, b) =>
-            (Date.parse(b.submitted_at) || 0) - (Date.parse(a.submitted_at) || 0));
-        const freshTop = new Set(fresh.slice(0, NEW_FRONT_SLOTS));
+        // 默认排序三层：推荐置顶 → 新上架（按上架时间倒序）→ 其余保持索引文件顺序
+        // （Array#sort 稳定）；已是推荐的模块不再重复参与新上架层
+        const rank = (pkg) => pkg.featured ? 0 : (isNewArrival(pkg) ? 1 : 2);
         sorted.sort((a, b) => {
-            const fa = freshTop.has(a), fb = freshTop.has(b);
-            if (fa !== fb) return fa ? -1 : 1;
-            if (fa && fb) return (Date.parse(b.submitted_at) || 0) - (Date.parse(a.submitted_at) || 0);
-            return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+            const ra = rank(a), rb = rank(b);
+            if (ra !== rb) return ra - rb;
+            if (ra === 1) return (Date.parse(b.submitted_at) || 0) - (Date.parse(a.submitted_at) || 0);
+            return 0;
         });
     }
 
