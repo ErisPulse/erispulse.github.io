@@ -64,15 +64,15 @@ function setupGhProxySetting() {
  * 本模块只负责 UI 绑定并委托调用。
  */
 
-import { CONFIG } from '../config.js?v=1451ad552e';
-import { I18n } from '../i18n.js?v=1451ad552e';
-import { state, saveUserSettings } from '../core/state.js?v=1451ad552e';
-import { showMessage } from '../core/notify.js?v=1451ad552e';
-import * as docs from './docs.js?v=1451ad552e';
+import { CONFIG } from '../config.js?v=4ec7b1af5b';
+import { I18n } from '../i18n.js?v=4ec7b1af5b';
+import { state, saveUserSettings } from '../core/state.js?v=4ec7b1af5b';
+import { showMessage } from '../core/notify.js?v=4ec7b1af5b';
+import * as docs from './docs.js?v=4ec7b1af5b';
 
 /** 主题切换过渡结束后，卡面由实心恢复为毛玻璃的过渡时长（ms） */
 const THEME_SETTLE_MS = 220;
-import * as home from './home.js?v=1451ad552e';
+import * as home from './home.js?v=4ec7b1af5b';
 
 // 仅设置模块使用的本地状态
 let currentTheme = 'light';
@@ -254,8 +254,72 @@ export function setupGlobalLangSwitcher() {
 
 // ==================== 设置页表单 ====================
 
+/**
+ * 设置页主题分段控件：跟随系统 / 亮色 / 暗色，写入用户设置并即时应用
+ */
+function setupThemeSeg() {
+    const group = document.getElementById('st-theme-group');
+    if (!group) return;
+    const current = state.userSettings.theme || 'auto';
+    group.querySelectorAll('input[name="st-theme"]').forEach(r => { r.checked = r.value === current; });
+    group.addEventListener('change', () => {
+        const picked = group.querySelector('input[name="st-theme"]:checked');
+        if (!picked) return;
+        state.userSettings.theme = picked.value;
+        saveUserSettings();
+        applyThemeSetting();
+    });
+}
+
+/**
+ * 设置页侧栏：点击滚动定位 + 分组进入视口时同步高亮
+ */
+function setupSideSpy() {
+    const side = document.getElementById('st-side');
+    if (!side) return;
+    const navs = [...side.querySelectorAll('.st-nav[data-target]')];
+    const setActive = (id) => navs.forEach(n => n.classList.toggle('active', n.dataset.target === id));
+    navs.forEach(n => n.addEventListener('click', () => {
+        const g = document.getElementById(n.dataset.target);
+        if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setActive(n.dataset.target);
+    }));
+    const groups = navs.map(n => document.getElementById(n.dataset.target)).filter(Boolean);
+    const io = new IntersectionObserver(entries => {
+        const vis = entries.filter(e => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (vis.length) setActive(vis[0].target.id);
+    }, { rootMargin: '-90px 0px -55% 0px' });
+    groups.forEach(g => io.observe(g));
+}
+
+/** 设置页缓存统计行：遍历本地缓存条目计数并估算体积 */
+function fillCacheStats() {
+    const el = document.getElementById('st-cache-stats');
+    if (!el) return;
+    const cache = CONFIG.DOCS && CONFIG.DOCS.contentCache;
+    const prefix = (cache && cache.keyPrefix) || 'erispulse-doc-content:';
+    let count = 0;
+    let bytes = 0;
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(prefix)) {
+                count++;
+                bytes += ((localStorage.getItem(k) || '').length) * 2;
+            }
+        }
+    } catch (e) {}
+    el.textContent = count > 0
+        ? I18n.t('settings.cacheStats', { n: count, size: (bytes / 1048576).toFixed(1) })
+        : I18n.t('settings.cacheStatsEmpty');
+}
+
 export function setupSettings() {
     setupGhProxySetting();
+    setupThemeSeg();
+    setupSideSpy();
+    fillCacheStats();
     const themeToggle = document.getElementById('theme-toggle');
     if (themeToggle) {
         themeToggle.addEventListener('click', toggleTheme);
