@@ -2,12 +2,12 @@
  * 模块市场：分类 / 筛选 / 搜索 / 排序 / 渲染卡片、市场模态框（安装/文档）
  */
 
-import { CONFIG } from '../config.js?v=4ec7b1af5b';
-import { I18n } from '../i18n.js?v=4ec7b1af5b';
-import { state } from '../core/state.js?v=4ec7b1af5b';
-import { showMessage, timeAgo } from '../core/notify.js?v=4ec7b1af5b';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=4ec7b1af5b';
-import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=4ec7b1af5b';
+import { CONFIG } from '../config.js?v=8b49eda5d9';
+import { I18n } from '../i18n.js?v=8b49eda5d9';
+import { state } from '../core/state.js?v=8b49eda5d9';
+import { showMessage, timeAgo } from '../core/notify.js?v=8b49eda5d9';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=8b49eda5d9';
+import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=8b49eda5d9';
 
 // 标签云折叠阈值：全站标签上百个，默认只展示热度最高的若干项
 const TAG_PREVIEW_LIMIT = 18;
@@ -736,6 +736,14 @@ function bindCardEvents(nodes) {
                 updateFilterCount();
                 renderModules();
             });
+        });
+        // 描述区滚动渐隐：滚到底或内容不足一屏时摘掉底部渐隐
+        card.querySelectorAll('.module-desc').forEach(desc => {
+            const update = () => desc.classList.toggle('is-scrolled-end',
+                desc.scrollHeight <= desc.clientHeight + 4 ||
+                desc.scrollTop + desc.clientHeight >= desc.scrollHeight - 4);
+            desc.addEventListener('scroll', update, { passive: true });
+            update();
         });
     });
 }

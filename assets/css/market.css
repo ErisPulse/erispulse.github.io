@@ -306,8 +306,8 @@
     height: 100%;
 }
 
-.module-card:hover {
-    border-color: var(--border-strong);
+.module-card:hover {
+    border-color: var(--border-strong);
 }
 
 /* 模块头部 */
@@ -333,8 +333,8 @@
     transition: all 0.3s ease;
 }
 
-.module-card:hover .module-icon {
-    background: rgba(var(--primary-rgb), 0.1);
+.module-card:hover .module-icon {
+    background: rgba(var(--primary-rgb), 0.1);
 }
 
 /* 模块名称 */
@@ -361,18 +361,39 @@
     font-weight: 500;
 }
 
-/* 模块描述：固定 3 行高度，短描述也占满，保证卡片等高 */
+/* 模块描述：固定 3 行高的滚动视窗——行数截断在等高拉伸下会失效并从中间硬切，
+   改为区内滚动；高度锁死不随内容生长，卡片各行高度仍由整行最高的卡决定 */
 .module-desc {
     color: var(--text-secondary);
     margin-bottom: 1.5rem;
     line-height: 1.6;
     font-size: 0.95rem;
-    min-height: calc(1.6em * 3);
-    flex-grow: 1;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    height: calc(1.6em * 3);
+    flex: 0 0 auto;
+    display: block;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+    /* 底部渐隐提示「下面还有」，滚到底后摘掉（见 .is-scrolled-end） */
+    --desc-fade: 26px;
+    mask-image: linear-gradient(
+        to bottom,
+        #000 0,
+        #000 calc(100% - var(--desc-fade)),
+        transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        #000 0,
+        #000 calc(100% - var(--desc-fade)),
+        transparent 100%
+    );
+}
+
+/* 滚到底或内容不足一屏：摘掉渐隐，不遮末行 */
+.module-desc.is-scrolled-end {
+    mask-image: none;
+    -webkit-mask-image: none;
 }
 
 /* 模块标签：固定单行高度（卡片等高）
@@ -472,16 +493,16 @@
 }
 
 /* 模块底部 */
-.module-footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    row-gap: 0.7rem;
-    border-top: 1px solid var(--border);
-    padding-top: 1rem;
-    margin-top: auto;
-    flex-shrink: 0;
+.module-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    row-gap: 0.7rem;
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+    margin-top: auto;
+    flex-shrink: 0;
 }
 
 .module-author {
@@ -489,47 +510,47 @@
     color: var(--text-secondary);
 }
 
-.module-actions {
-    display: flex;
-    gap: 0.7rem;
-    margin-left: auto;
-}
-
-/* 长标签语言（ja/ru）的按钮文字不在词中间断行 */
-.module-btn {
-    white-space: nowrap;
+.module-actions {
+    display: flex;
+    gap: 0.7rem;
+    margin-left: auto;
 }
 
-/* 模块按钮：主操作用反色实心，不加位移与光晕 */
-.module-btn {
-    padding: 0.5rem 1rem;
-    border-radius: var(--radius-sm);
-    background: var(--text);
-    color: var(--bg);
-    border: none;
-    cursor: pointer;
-    font-size: 0.88rem;
-    transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 500;
-}
-
-.module-btn:hover {
-    background: var(--primary);
-    color: #fff;
-}
-
-.module-btn:active {
-    transform: scale(0.97);
+/* 长标签语言（ja/ru）的按钮文字不在词中间断行 */
+.module-btn {
+    white-space: nowrap;
 }
 
-/* 次要按钮 */
-.module-btn.secondary {
-    background: transparent;
-    color: var(--text);
-    border: 1px solid var(--border);
+/* 模块按钮：主操作用反色实心，不加位移与光晕 */
+.module-btn {
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    cursor: pointer;
+    font-size: 0.88rem;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+}
+
+.module-btn:hover {
+    background: var(--primary);
+    color: #fff;
+}
+
+.module-btn:active {
+    transform: scale(0.97);
+}
+
+/* 次要按钮 */
+.module-btn.secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
 }
 
 .module-btn.secondary:hover {
@@ -1628,7 +1649,9 @@
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    flex-wrap: wrap;
+    /* 锁单行：折行会让语言多的卡比同行卡多一行，页脚按钮错位 */
+    flex-wrap: nowrap;
+    overflow: hidden;
     margin-top: 0.45rem;
     font-size: 0.72rem;
     color: var(--text-secondary);
