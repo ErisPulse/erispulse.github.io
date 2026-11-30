@@ -2587,3 +2587,74 @@ a.hero-meta-item:hover {
         animation: none;
     }
 }
+/* ==================== 特性邮戳：明信片右上角的线稿图形 ====================
+   激活时线条描绘成形（pathLength=1 归一化描边），随后一段光沿轮廓循环流动；
+   动效关闭 / 平铺退化 / 减少动态时直接显示完整图形 */
+.feature-stamp {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.5rem;
+    width: 116px;
+    height: 116px;
+    pointer-events: none;
+    opacity: .55;
+}
+
+.feature-stamp [pathLength] {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.feature-stamp .stamp-ring { opacity: .45; }
+.feature-stamp .stamp-flow { opacity: .9; }
+
+/* 静态基线：完整图形（无动画环境即此形态） */
+.feature-stamp .stamp-draw { stroke-dasharray: none; }
+
+/* 激活：逐段描边成形 */
+body:not(.no-animations) .feature-immersive.active .feature-stamp .stamp-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: stamp-draw .8s cubic-bezier(.4, 0, .2, 1) forwards;
+}
+body:not(.no-animations) .feature-immersive.active .feature-stamp .d2 { animation-delay: .12s; }
+body:not(.no-animations) .feature-immersive.active .feature-stamp .d3 { animation-delay: .24s; }
+body:not(.no-animations) .feature-immersive.active .feature-stamp .d4 { animation-delay: .36s; }
+body:not(.no-animations) .feature-immersive.active .feature-stamp .d5 { animation-delay: .48s; }
+body:not(.no-animations) .feature-immersive.active .feature-stamp .d6 { animation-delay: .6s; }
+
+/* 流光：一段高亮沿主轮廓循环 */
+body:not(.no-animations) .feature-immersive.active .feature-stamp .stamp-flow {
+    stroke-dasharray: .14 .86;
+    animation: stamp-flow 3s linear infinite .9s;
+}
+
+@keyframes stamp-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes stamp-flow {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: -1; }
+}
+
+/* 窄屏单列：缩小龙化，避让文案 */
+@media (max-width: 1024px) {
+    .feature-stamp { width: 84px; height: 84px; top: .9rem; right: 1.1rem; opacity: .4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .feature-stamp .stamp-draw,
+    .feature-stamp .stamp-flow {
+        animation: none !important;
+        stroke-dasharray: none !important;
+        stroke-dashoffset: 0 !important;
+    }
+
+    .feature-stamp .stamp-flow {
+        display: none;
+    }
+}
