@@ -1344,12 +1344,69 @@ body:not(.no-animations) .hero-title {
 @media (max-width: 1024px) {
     .feature-immersive { padding: 5vh 1rem; }
 
+    /* 单列卡限高视口：标题区固定可见，代码/演示区在剩余空间内部滚动；
+       代码不折行（横滑保留缩进），避免窄列 pre-wrap 撕毁排版 */
     .feature-immersive:first-child .feature-immersive-card,
     .feature-immersive-card {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100dvh - 5rem);
+        overflow: hidden;
         grid-template-columns: 1fr;
-        gap: 1.6rem;
+        gap: 1.3rem;
         padding: 1.9rem 1.7rem;
         width: 100%;
+    }
+
+    .feature-immersive-text {
+        flex-shrink: 0;
+    }
+
+    .feature-immersive-code,
+    .feature-immersive-visual {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        align-self: stretch; /* 覆盖桌面的 align-self:end，否则列宽 fit-content 被代码撑爆 */
+        display: flex;
+        flex-direction: column;
+    }
+
+    .code-window {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .code-window-body {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        max-width: 100%;
+        overflow: auto;
+        white-space: pre;
+        word-break: normal;
+        word-wrap: normal;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .code-window-body code {
+        white-space: pre;
+    }
+
+    .dashdemo {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .chat-window {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     .code-window-body {
@@ -1360,12 +1417,12 @@ body:not(.no-animations) .hero-title {
         font-size: 0.8rem;
     }
 
-    /* Prism 主题的 pre[class*="language-"]（特异性 0,1,1）压过了 .code-window-body
-       的 pre-wrap（0,1,0），长代码行在窄卡内横向溢出；提高特异性恢复换行意图 */
+    /* Prism 主题的 pre[class*="language-"]（特异性 0,1,1）会压过 .code-window-body
+       的 white-space（0,1,0）；提高特异性锁定 pre——窄列代码保持缩进横滑，不折行 */
     .code-window .code-window-body,
     .code-window .code-window-body code {
-        white-space: pre-wrap;
-        word-break: break-word;
+        white-space: pre;
+        word-break: normal;
     }
 }
 
