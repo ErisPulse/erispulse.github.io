@@ -7,8 +7,8 @@
  *  - 社区速览条带（最新 Discussions）
  */
 
-import { I18n } from '../i18n.js?v=e4495353d8';
-import { CONFIG } from '../config.js?v=e4495353d8';
+import { I18n } from '../i18n.js?v=8b49eda5d9';
+import { CONFIG } from '../config.js?v=8b49eda5d9';
 
 // 仅首页模块使用的本地状态
 var featureScrollBound = false;
@@ -23,15 +23,6 @@ export function setupHomeAnimations() {
     setupFeatureStack();
     // Hero 代码窗（产品图）独立高亮
     highlightHeroCode();
-    // 跨越窄屏阈值时重算（叙事↔平铺切换）
-    if (!setupHomeAnimations._resizeBound) {
-        setupHomeAnimations._resizeBound = true;
-        var t;
-        window.addEventListener('resize', function () {
-            clearTimeout(t);
-            t = setTimeout(setupHomeAnimations, 200);
-        });
-    }
 }
 
 function highlightHeroCode() {
@@ -183,8 +174,7 @@ function setupFeatureStack() {
     });
 
     var flat = document.body.classList.contains('no-animations')
-        || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-        || window.innerWidth <= 1024; // 窄屏单列：卡高可能超视口，sticky 舞台会裁切，改平铺
+        || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     if (flat) {
         section.style.height = 'auto';
