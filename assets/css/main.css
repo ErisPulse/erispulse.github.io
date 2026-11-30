@@ -205,18 +205,30 @@ body {
     background-blend-mode: normal, multiply;
 }
 
-/* 移动端视差降级：iOS Safari 不支持 fixed 背景，退化为滚动背景。
-   背景图按视口宽横拉 + 纵向平铺（不用 cover），纱相应减轻保持透感 */
+/* 移动端壁纸：改「固定封套」渲染。iOS Safari 不支持 fixed 背景，
+   用 fixed 定位的伪元素承载整图 cover 铺满视口——不随内容滚动、不平铺；
+   旧方案（横图纵向平铺）在窄屏会产生约 260px 周期的接缝，封套裁切无此问题 */
 @media (max-width: 820px), (hover: none) and (pointer: coarse) {
     body {
-        background-attachment: scroll, scroll;
-        background-size: 100% auto, 100% auto;
-        background-position: center, center top;
-        background-repeat: no-repeat, repeat-y;
-        --page-veil: rgba(246, 247, 249, 0.9);
+        background-image: none;
+        --page-veil: rgba(246, 247, 249, 0.86);
     }
+
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background-image:
+            linear-gradient(var(--page-veil), var(--page-veil)),
+            var(--site-bg-img, url("../img/eris-pattern.webp"));
+        background-size: cover, cover;
+        background-position: center, center;
+        background-repeat: no-repeat;
+    }
+
     [data-theme="dark"] body {
-        --page-veil: rgba(10, 13, 18, 0.72);
+        --page-veil: rgba(10, 13, 18, 0.74);
     }
 }
 
