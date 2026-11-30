@@ -3,8 +3,8 @@
  * 负责文档正文（Markdown）的本地缓存、按语言统计、本地化标记与清理。
  */
 
-import { CONFIG } from "../config.js?v=8b49eda5d9";
-import { I18n } from "../i18n.js?v=8b49eda5d9";
+import { CONFIG } from "../config.js?v=e4495353d8";
+import { I18n } from "../i18n.js?v=e4495353d8";
 
 export const DocsContentCache = (function () {
   const cfg = () => CONFIG.DOCS.contentCache;
