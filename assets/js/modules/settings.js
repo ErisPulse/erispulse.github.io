@@ -64,15 +64,15 @@ function setupGhProxySetting() {
  * 本模块只负责 UI 绑定并委托调用。
  */
 
-import { CONFIG } from '../config.js?v=4ec7b1af5b';
-import { I18n } from '../i18n.js?v=4ec7b1af5b';
-import { state, saveUserSettings } from '../core/state.js?v=4ec7b1af5b';
-import { showMessage } from '../core/notify.js?v=4ec7b1af5b';
-import * as docs from './docs.js?v=4ec7b1af5b';
+import { CONFIG } from '../config.js?v=8b49eda5d9';
+import { I18n } from '../i18n.js?v=8b49eda5d9';
+import { state, saveUserSettings } from '../core/state.js?v=8b49eda5d9';
+import { showMessage } from '../core/notify.js?v=8b49eda5d9';
+import * as docs from './docs.js?v=8b49eda5d9';
 
 /** 主题切换过渡结束后，卡面由实心恢复为毛玻璃的过渡时长（ms） */
 const THEME_SETTLE_MS = 220;
-import * as home from './home.js?v=4ec7b1af5b';
+import * as home from './home.js?v=8b49eda5d9';
 
 // 仅设置模块使用的本地状态
 let currentTheme = 'light';
