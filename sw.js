@@ -1,4 +1,4 @@
-const CACHE_NAME = "erispulse-v2.33.0";
+const CACHE_NAME = "erispulse-v2.34.0";
 const EXTERNAL_LIBS = [
   "https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/",
   "https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/",
@@ -50,6 +50,13 @@ const urlsToCache = [
   "/assets/img/yunhu.png",
   "/assets/img/ep_chan.png",
   "/assets/img/eris-pattern.webp",
+  // 站点点缀用的看板娘动图（静态首帧供「减少动态效果」使用）
+  "/assets/emotes/wave.webp",
+  "/assets/emotes/wave-static.webp",
+  "/assets/emotes/blank.webp",
+  "/assets/emotes/blank-static.webp",
+  "/assets/emotes/pat.webp",
+  "/assets/emotes/pat-static.webp",
   "/assets/fonts/inter-latin-400-normal.woff2",
   "/assets/fonts/inter-latin-500-normal.woff2",
   "/assets/fonts/inter-latin-600-normal.woff2",

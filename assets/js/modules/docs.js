@@ -6,16 +6,17 @@
  * updateLangSwitcherUI 也定义于此。
  */
 
-import { CONFIG } from '../config.js?v=8b49eda5d9';
-import { I18n } from '../i18n.js?v=8b49eda5d9';
-import { state, saveUserSettings } from '../core/state.js?v=8b49eda5d9';
-import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=8b49eda5d9';
-import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=8b49eda5d9';
-import { DocsIndexManager } from './docs-index.js?v=8b49eda5d9';
-import { DocsContentCache } from './docs-cache.js?v=8b49eda5d9';
-import { renderModules } from './marketplace.js?v=8b49eda5d9';
-import { resetBanner } from './home.js?v=8b49eda5d9';
-import { updateView } from './nav.js?v=8b49eda5d9';
+import { CONFIG } from '../config.js?v=4c1f7a2e6b';
+import { I18n } from '../i18n.js?v=4c1f7a2e6b';
+import { state, saveUserSettings } from '../core/state.js?v=4c1f7a2e6b';
+import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=4c1f7a2e6b';
+import { showEmotePop } from '../core/emote-pop.js?v=4c1f7a2e6b';
+import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=4c1f7a2e6b';
+import { DocsIndexManager } from './docs-index.js?v=4c1f7a2e6b';
+import { DocsContentCache } from './docs-cache.js?v=4c1f7a2e6b';
+import { renderModules } from './marketplace.js?v=4c1f7a2e6b';
+import { resetBanner } from './home.js?v=4c1f7a2e6b';
+import { updateView } from './nav.js?v=4c1f7a2e6b';
 
 // 导航状态管理（仅文档模块内部使用）
 let currentNavState = 'categories'; // 'categories', 'documents', 'chapters'
@@ -320,10 +321,17 @@ function renderDocsNavigation() {
     }
 
     const mapping = DocsIndexManager.mapping;
-    console.log('renderDocsNavigation: 映射索引状态', mapping ? '已加载' : '未加载');
 
     if (!mapping || !mapping.categories) {
         navContainer.innerHTML = `<p style="padding: 1rem; text-align: center; color: var(--text-secondary);">${I18n.t('common.loading')}</p>`;
+        return;
+    }
+
+    // 索引晚于文档内容到达时（深链直达常见），重新同步到当前文档的
+    // 章节侧栏与面包屑，而不是重置回分类列表冲掉已有状态
+    if (currentDocPath && currentNavState !== 'categories') {
+        showChapterToc(currentDocPath);
+        updateBreadcrumb(currentDocPath);
         return;
     }
 
@@ -764,6 +772,9 @@ function showChapterToc(docPath) {
     });
 
     updateActiveChapter();
+
+    // 索引可能晚于内容到达，此处顺带刷新面包屑（补齐分类层级与文档标题）
+    updateBreadcrumb(docPath);
 
     // 单列布局下侧栏（分类/文档树）保留在顶部，章节导航由浮动章节条承担
     syncChapterBar();
@@ -1638,6 +1649,28 @@ export async function checkDocsVersionUpdate() {
 
 // ==================== 文档内容加载与渲染 ====================
 
+/**
+ * 等待 marked 就绪：深链在页面加载后固定延时即开始渲染，
+ * 而 marked 是 defer 的 CDN 脚本，慢网下可能尚未就绪，直接
+ * marked.parse 会抛 ReferenceError 并把错误卡片当正文渲染。
+ */
+function ensureMarkedReady(timeoutMs = 12000) {
+    return new Promise(function (resolve, reject) {
+        if (typeof marked !== 'undefined') return resolve();
+
+        var startedAt = Date.now();
+        var timer = setInterval(function () {
+            if (typeof marked !== 'undefined') {
+                clearInterval(timer);
+                resolve();
+            } else if (Date.now() - startedAt > timeoutMs) {
+                clearInterval(timer);
+                reject(new Error('marked.js is not ready yet'));
+            }
+        }, 100);
+    });
+}
+
 export async function loadDocument(docPath, targetLine = null, keyword = null, section = null) {
     const docsContent = document.getElementById('docs-content');
     docsContent.innerHTML = `
@@ -1655,7 +1688,12 @@ export async function loadDocument(docPath, targetLine = null, keyword = null, s
     const cached = DocsContentCache.getRaw(lang, docPath);
 
     if (cached && (offline || refreshDisabled || DocsContentCache.isFresh(cached))) {
-        _renderDocContent(docPath, cached.content, cached.commitInfo, targetLine, keyword, section);
+        try {
+            await _renderDocContent(docPath, cached.content, cached.commitInfo, targetLine, keyword, section);
+        } catch (renderError) {
+            console.error('渲染缓存文档失败:', renderError);
+            showDocumentError(docsContent, renderError);
+        }
         return;
     }
 
@@ -1670,7 +1708,7 @@ export async function loadDocument(docPath, targetLine = null, keyword = null, s
 
         let commitInfo = null;
         try {
-            // 最后提交信息走工作台缓存代理（gh-proxy 镜像 API），避开 GitHub 匿名限流
+            // 最后提交信息走工作台缓存代理（commits atom 源），避开 GitHub API 匿名限流
             const metaResponse = await fetch('https://workbench.erisdev.com/api/public/docs-meta?path=' + encodeURIComponent(lang + '/' + docPath));
             if (metaResponse.ok) {
                 const meta = await metaResponse.json();
@@ -1687,12 +1725,17 @@ export async function loadDocument(docPath, targetLine = null, keyword = null, s
 
         DocsContentCache.set(lang, docPath, docContent, commitInfo);
 
-        _renderDocContent(docPath, docContent, commitInfo, targetLine, keyword, section);
+        await _renderDocContent(docPath, docContent, commitInfo, targetLine, keyword, section);
 
     } catch (error) {
         console.error('加载文档失败:', error);
         if (cached) {
-            _renderDocContent(docPath, cached.content, cached.commitInfo, targetLine, keyword, section);
+            try {
+                await _renderDocContent(docPath, cached.content, cached.commitInfo, targetLine, keyword, section);
+            } catch (renderError) {
+                console.error('渲染缓存文档失败:', renderError);
+                showDocumentError(docsContent, renderError);
+            }
         } else {
             showDocumentError(docsContent, error);
         }
@@ -1721,8 +1764,12 @@ function updateDocMeta(docPath, docsContent) {
     if (metaDesc && desc) metaDesc.setAttribute('content', desc);
 }
 
-function _renderDocContent(docPath, markdownContent, commitInfo, targetLine, keyword, section = null) {
+async function _renderDocContent(docPath, markdownContent, commitInfo, targetLine, keyword, section = null) {
     const docsContent = document.getElementById('docs-content');
+
+    // marked（defer CDN 脚本）可能尚未就绪，等待而不是直接失败
+    await ensureMarkedReady();
+
     markdownContent = preprocessErisTags(markdownContent);
     let htmlContent = marked.parse(markdownContent, { breaks: true });
 
@@ -1873,7 +1920,7 @@ function setupBackToTop() {
 const INPAGE_TOC_MIN = 4;
 
 /**
- * 页内小目录：正文右侧浮层，列出 h2/h3，随滚动高亮当前节。
+ * 页内小目录：正文右侧吸顶浮层，列出 h2/h3，随滚动高亮当前节。
  * 标题少于 INPAGE_TOC_MIN 时隐藏（短文不需要）。
  * @param {HTMLElement} container 正文容器
  */
@@ -1932,8 +1979,8 @@ function renderInPageToc(container) {
 const DOCS_FEEDBACK_API = 'https://workbench.erisdev.com/api/public/docs-feedback';
 
 /**
- * 文末「这篇文档有帮助吗」评价组件：投票即提交，之后可补充说明；
- * 服务端按路径聚合 helpful 数并回显
+ * 文末「这篇文档有帮助吗」评价组件：默认只有两个态度按钮；选了态度即提交并
+ * 展开补充说明，提交成功或点 到组件外部后收起。服务端按路径聚合 helpful 数并回显
  * @param {HTMLElement} container 正文容器
  * @param {string} docPath 当前文档路径
  */
@@ -1976,8 +2023,40 @@ function renderDocFeedback(container, docPath) {
             statsEl.innerHTML = `<i class="fas fa-check" aria-hidden="true"></i> ${I18n.t('docs.feedback.helpful', { n: up })}`;
         }
     };
+    // 记住本机对该文档的选择：返回页面时按钮仍是选中态（服务端按「路径 + IP + 天」去重，
+    // 重复提交只会更新那条记录，所以评价后仍可继续补充说明）
+    const VOTE_KEY = 'docs.feedback.vote:' + docPath;
     let lastVote = '';
+    try { lastVote = localStorage.getItem(VOTE_KEY) || ''; } catch (e) {}
+
+    const markVote = (vote) => {
+        box.querySelectorAll('.docs-feedback-btn').forEach(b => {
+            const on = b.dataset.vote === vote;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    };
+    if (lastVote) markVote(lastVote);
+
+    // 提交结果用行内状态表达，不替换按钮：评价完还能改票、继续写补充
+    const thanksEl = document.createElement('div');
+    thanksEl.className = 'docs-feedback-note';
+    thanksEl.hidden = true;
+    box.querySelector('.docs-feedback-stats').after(thanksEl);
+    const note = (html, isError) => {
+        thanksEl.hidden = false;
+        thanksEl.classList.toggle('is-error', !!isError);
+        thanksEl.innerHTML = html;
+    };
+
+    let sending = false;
     const submit = async (vote, comment) => {
+        if (sending) return false;
+        sending = true;
+        const sendBtn = box.querySelector('.docs-feedback-send');
+        const oldLabel = sendBtn.textContent;
+        sendBtn.disabled = true;
+        sendBtn.textContent = I18n.t('docs.feedback.sending') || oldLabel;
         try {
             const r = await fetch(DOCS_FEEDBACK_API, {
                 method: 'POST',
@@ -1986,29 +2065,59 @@ function renderDocFeedback(container, docPath) {
             });
             const d = await r.json();
             if (!r.ok || !d.ok) throw new Error(d.message || 'feedback failed');
-            const row = box.querySelector('.docs-feedback-row');
-            if (row) row.outerHTML = `<div class="docs-feedback-row"><span class="docs-feedback-thanks"><i class="fas fa-circle-check" aria-hidden="true"></i>${I18n.t('docs.feedback.thanks')}</span></div>`;
-            box.querySelectorAll('.docs-feedback-btn').forEach(b => { b.disabled = true; });
+            try { localStorage.setItem(VOTE_KEY, vote); } catch (e) {}
+            note(`<i class="fas fa-circle-check" aria-hidden="true"></i> ${I18n.t('docs.feedback.thanks')}`);
             showStats(d.up);
             return true;
         } catch (e) {
-            showMessage(I18n.t('docs.feedback.failed'), 'error');
+            note(`<i class="fas fa-circle-exclamation" aria-hidden="true"></i> ${I18n.t('docs.feedback.failed')}`, true);
             return false;
+        } finally {
+            sending = false;
+            sendBtn.disabled = false;
+            sendBtn.textContent = oldLabel;
         }
     };
     box.querySelectorAll('.docs-feedback-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            if (btn.disabled) return;
             lastVote = btn.dataset.vote;
-            submit(lastVote);
+            markVote(lastVote);
+            // 选了态度才展开补充说明；提交成功或点到组件外部后收起
             form.hidden = false;
+            // 已有文字说明就一并带上，避免改票后把补充内容弄丢
+            const text = box.querySelector('.docs-feedback-text').value.trim();
+            // 即时动图反馈：帮助=点赞，没帮上=摸头道歉
+            showEmotePop(lastVote === 'up' ? 'thumbsup' : 'pat',
+                lastVote === 'up' ? '' : I18n.t('docs.feedback.sorry'));
+            submit(lastVote, text);
         });
     });
     form.addEventListener('submit', e => {
         e.preventDefault();
-        if (!lastVote) return;
-        const text = box.querySelector('.docs-feedback-text').value.trim();
-        submit(lastVote, text).then(ok => { if (ok) form.hidden = true; });
+        if (!lastVote) {
+            // 没先选态度：把按钮亮一下，提示先点一个
+            markVote('__none__');
+            note(`<i class="fas fa-circle-info" aria-hidden="true"></i> ${I18n.t('docs.feedback.pick')}`, true);
+            box.querySelectorAll('.docs-feedback-btn').forEach(b => b.classList.add('needs-vote'));
+            setTimeout(() => box.querySelectorAll('.docs-feedback-btn').forEach(b => b.classList.remove('needs-vote')), 1200);
+            return;
+        }
+        const input = box.querySelector('.docs-feedback-text');
+        submit(lastVote, input.value.trim()).then(ok => {
+            if (ok) {
+                input.value = '';
+                form.hidden = true;
+                // 动图反馈：有帮助=点赞，没帮助=摸头（会继续改进）
+                showEmotePop(lastVote === 'up' ? 'thumbsup' : 'pat',
+                    lastVote === 'up' ? '' : I18n.t('docs.feedback.sorry'));
+            }
+        });
+    });
+
+    // 点到组件外部：收起输入框（没提交的文字保留在框里，下次点态度还在）
+    document.addEventListener('click', function onOutside(e) {
+        if (form.hidden || box.contains(e.target)) return;
+        form.hidden = true;
     });
 
     // 历史统计静默拉取，超 0 才显示行
