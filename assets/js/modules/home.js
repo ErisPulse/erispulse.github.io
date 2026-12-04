@@ -7,8 +7,9 @@
  *  - 社区速览条带（最新 Discussions）
  */
 
-import { I18n } from '../i18n.js?v=8b49eda5d9';
-import { CONFIG } from '../config.js?v=8b49eda5d9';
+import { I18n } from '../i18n.js?v=4c1f7a2e6b';
+import { CONFIG } from '../config.js?v=4c1f7a2e6b';
+import { showEmotePop } from '../core/emote-pop.js?v=4c1f7a2e6b';
 
 // 仅首页模块使用的本地状态
 var featureScrollBound = false;
@@ -343,6 +344,7 @@ export function initInstallOverlay() {
         }
         copyIcon.className = 'fas fa-check';
         copyBtn.classList.add('copied');
+        showEmotePop('thumbsup', I18n.t('install.copied'));
         setTimeout(function () {
             copyIcon.className = 'fas fa-copy';
             copyBtn.classList.remove('copied');
