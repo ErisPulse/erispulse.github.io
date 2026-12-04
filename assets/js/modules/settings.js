@@ -64,15 +64,15 @@ function setupGhProxySetting() {
  * 本模块只负责 UI 绑定并委托调用。
  */
 
-import { CONFIG } from '../config.js?v=8b49eda5d9';
-import { I18n } from '../i18n.js?v=8b49eda5d9';
-import { state, saveUserSettings } from '../core/state.js?v=8b49eda5d9';
-import { showMessage } from '../core/notify.js?v=8b49eda5d9';
-import * as docs from './docs.js?v=8b49eda5d9';
+import { CONFIG } from '../config.js?v=4c1f7a2e6b';
+import { I18n } from '../i18n.js?v=4c1f7a2e6b';
+import { state, saveUserSettings } from '../core/state.js?v=4c1f7a2e6b';
+import { showMessage } from '../core/notify.js?v=4c1f7a2e6b';
+import * as docs from './docs.js?v=4c1f7a2e6b';
 
 /** 主题切换过渡结束后，卡面由实心恢复为毛玻璃的过渡时长（ms） */
 const THEME_SETTLE_MS = 220;
-import * as home from './home.js?v=8b49eda5d9';
+import * as home from './home.js?v=4c1f7a2e6b';
 
 // 仅设置模块使用的本地状态
 let currentTheme = 'light';
@@ -138,6 +138,10 @@ function applyTheme() {
 function toggleTheme(event) {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const newTheme = isDark ? 'light' : 'dark';
+    // 切到暗色时她戴上墨镜（彩蛋，1.6 秒后自动收起）
+    if (newTheme === 'dark') {
+        import('../core/emote-pop.js?v=4c1f7a2e6b').then(m => m.showEmotePop('shades', I18n.t('emote.nightMode'))).catch(() => {});
+    }
     state.userSettings.theme = newTheme;
     localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, newTheme);
     saveUserSettings();
