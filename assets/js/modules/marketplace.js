@@ -328,12 +328,27 @@ function renderGridSkeleton() {
  * @param {string} type 分类标识
  * @returns {Array<object>}
  */
+/**
+ * 作者字段解析：「A, B」「A、B」是模块元数据允许的多作者写法，拆成列表逐个聚合与匹配
+ * @param {string} value 原始 author 字段
+ * @returns {string[]} 非空作者名列表
+ */
+function parseAuthors(value) {
+    return String(value || '').split(/\s*[,，、;；]\s*/).map(s => s.trim()).filter(Boolean);
+}
+
+/** 条目的作者列表；author 为空时回退归一化里的 'Unknown' 兜底值 */
+function pkgAuthors(pkg) {
+    return pkg.authors && pkg.authors.length ? pkg.authors : [pkg.author];
+}
+
 function mapCategory(source, type) {
     return Object.entries(source || {}).map(([name, info]) => ({
         name,
         package: info.package,
         version: info.version,
         author: info.author || 'Unknown',
+        authors: parseAuthors(info.author),
         description: info.description || '',
         repository: info.repository || '',
         min_sdk_version: info.min_sdk_version || '',
@@ -409,11 +424,13 @@ function buildFilterUI() {
 
     toggleHidden('market-tag-row', allTags.length === 0);
 
-    // 作者统计（隐藏条目不计入；只保留非空作者名）
+    // 作者统计（隐藏条目不计入；多作者条目逐个计数，无作者名的按 'Unknown' 兜底值计入）
     const authorCounter = new Map();
     collectAll().forEach(pkg => {
         if (pkg.hidden || !pkg.author) return;
-        authorCounter.set(pkg.author, (authorCounter.get(pkg.author) || 0) + 1);
+        pkgAuthors(pkg).forEach(name => {
+            authorCounter.set(name, (authorCounter.get(name) || 0) + 1);
+        });
     });
     allAuthors = [...authorCounter.entries()]
         .map(([name, count]) => ({ name, count }))
@@ -729,9 +746,11 @@ function bindCardEvents(nodes) {
             el.addEventListener('click', () => {
                 const a = el.dataset.author || '';
                 if (!a) return;
-                // 再点同一作者取消；卡片作者行在选中时带高亮态
-                if (activeAuthors.has(a)) activeAuthors.delete(a);
-                else activeAuthors.add(a);
+                // 多作者条目整组切换：组内全部已选则一并取消，否则整组加入；单个作者行为不变
+                const group = parseAuthors(a);
+                const allOn = group.length > 0 && group.every(name => activeAuthors.has(name));
+                if (allOn) group.forEach(name => activeAuthors.delete(name));
+                else group.forEach(name => activeAuthors.add(name));
                 renderAuthors();
                 updateFilterCount();
                 renderModules();
@@ -818,7 +837,7 @@ function cardHtml(pkg, index) {
             ${cardI18nHtml(pkg.i18n)}
             <div class="module-footer">
                 <div class="module-footer-info">
-                    <div class="module-author${activeAuthors.has(pkg.author) ? ' is-active' : ''}" data-author="${escapeHtml(pkg.author)}" role="button" tabindex="0" title="${escapeHtml(I18n.t('market.filterByAuthor'))} · ${escapeHtml(pkg.author)}">${authorAvatarHtml(pkg)}<span>${escapeHtml(pkg.author)}</span></div>
+                    <div class="module-author${pkgAuthors(pkg).some(a => activeAuthors.has(a)) ? ' is-active' : ''}" data-author="${escapeHtml(pkg.author)}" role="button" tabindex="0" title="${escapeHtml(I18n.t('market.filterByAuthor'))} · ${escapeHtml(pkg.author)}">${authorAvatarHtml(pkg)}<span>${escapeHtml(pkg.author)}</span></div>
                     ${pkg.min_sdk_version ? `<div class="module-sdk"><i class="fas fa-code-branch"></i> SDK ≥ ${escapeHtml(pkg.min_sdk_version)}</div>` : ''}
                 </div>
                 <div class="module-actions">
@@ -926,9 +945,9 @@ function applyFilters() {
         packages = packages.filter(pkg => pkg.tags.some(tag => activeTags.has(tag)));
     }
 
-    // 作者多选取并集：命中任意一个所选作者即展示
+    // 作者多选取并集：条目的任一作者被选中即展示（多作者条目按拆分后的列表命中）
     if (activeAuthors.size > 0) {
-        packages = packages.filter(pkg => activeAuthors.has(pkg.author));
+        packages = packages.filter(pkg => pkgAuthors(pkg).some(a => activeAuthors.has(a)));
     }
 
     // 界面语言：单选，条目的 i18n 列表大小写不敏感命中
