@@ -14,7 +14,7 @@ import { showEmotePop } from '../core/emote-pop.js?v=4c1f7a2e6b';
 import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=4c1f7a2e6b';
 import { DocsIndexManager } from './docs-index.js?v=4c1f7a2e6b';
 import { DocsContentCache } from './docs-cache.js?v=4c1f7a2e6b';
-import { renderModules } from './marketplace.js?v=4c1f7a2e6b';
+import { renderModules } from './marketplace.js?v=a6f92c31d4';
 import { resetBanner } from './home.js?v=4c1f7a2e6b';
 import { updateView } from './nav.js?v=4c1f7a2e6b';
 

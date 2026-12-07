@@ -6,7 +6,7 @@ import { I18n } from "../i18n.js?v=4c1f7a2e6b";
 import { state } from "../core/state.js?v=4c1f7a2e6b";
 import { showMessage } from "../core/notify.js?v=4c1f7a2e6b";
 import * as docs from "./docs.js?v=4c1f7a2e6b";
-import * as market from "./marketplace.js?v=4c1f7a2e6b";
+import * as market from "./marketplace.js?v=a6f92c31d4";
 import { loadContributors, loadStars } from "./about.js?v=4c1f7a2e6b";
 
 let _hashProgrammatic = false;
