@@ -7,9 +7,9 @@
  *  - 社区速览条带（最新 Discussions）
  */
 
-import { I18n } from '../i18n.js?v=4c1f7a2e6b';
-import { CONFIG } from '../config.js?v=4c1f7a2e6b';
-import { showEmotePop } from '../core/emote-pop.js?v=4c1f7a2e6b';
+import { I18n } from '../i18n.js?v=e127ecb28b';
+import { CONFIG } from '../config.js?v=e127ecb28b';
+import { showEmotePop } from '../core/emote-pop.js?v=e127ecb28b';
 
 // 仅首页模块使用的本地状态
 var featureScrollBound = false;

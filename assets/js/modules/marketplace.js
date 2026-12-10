@@ -2,12 +2,12 @@
  * 模块市场：分类 / 筛选 / 搜索 / 排序 / 渲染卡片、市场模态框（安装/文档）
  */
 
-import { CONFIG } from '../config.js?v=4c1f7a2e6b';
-import { I18n } from '../i18n.js?v=4c1f7a2e6b';
-import { state } from '../core/state.js?v=4c1f7a2e6b';
-import { showMessage, timeAgo } from '../core/notify.js?v=4c1f7a2e6b';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=4c1f7a2e6b';
-import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=4c1f7a2e6b';
+import { CONFIG } from '../config.js?v=e127ecb28b';
+import { I18n } from '../i18n.js?v=e127ecb28b';
+import { state } from '../core/state.js?v=e127ecb28b';
+import { showMessage, timeAgo } from '../core/notify.js?v=e127ecb28b';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=e127ecb28b';
+import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=e127ecb28b';
 
 // 标签云折叠阈值：全站标签上百个，默认只展示热度最高的若干项
 const TAG_PREVIEW_LIMIT = 18;
@@ -37,12 +37,21 @@ function categoryLabel(id) {
     return key ? I18n.t('category.' + key) : '';
 }
 
-// 分类 → 数据来源
-const CATEGORY_SOURCE = {
-    all: () => [...state.allModules, ...state.allAdapters],
-    modules: () => state.allModules,
-    adapters: () => state.allAdapters
+// 类型（单数）→ packages.json 顶层容器（复数）→ state 数组字段
+const PACKAGE_TYPES = {
+    module: { container: 'modules', stateKey: 'allModules' },
+    adapter: { container: 'adapters', stateKey: 'allAdapters' },
+    driver: { container: 'drivers', stateKey: 'allDrivers' },
+    cli: { container: 'clis', stateKey: 'allClis' }
 };
+
+// 分类 → 数据来源（键为容器名，与分段按钮 data-category 一致）
+const CATEGORY_SOURCE = {
+    all: () => Object.values(PACKAGE_TYPES).flatMap(t => state[t.stateKey])
+};
+for (const t of Object.values(PACKAGE_TYPES)) {
+    CATEGORY_SOURCE[t.container] = () => state[t.stateKey];
+}
 
 // 仅市场模块使用的本地状态
 let activeCategory = 'all';
@@ -268,8 +277,9 @@ export async function loadModuleData() {
         if (!response.ok) throw new Error('模块API请求失败');
         const data = await response.json();
 
-        state.allModules = mapCategory(data.modules, 'module');
-        state.allAdapters = mapCategory(data.adapters, 'adapter');
+        for (const [type, t] of Object.entries(PACKAGE_TYPES)) {
+            state[t.stateKey] = mapCategory(data[t.container], type);
+        }
 
         updateStats();
         buildFilterUI();
@@ -369,12 +379,14 @@ function mapCategory(source, type) {
 }
 
 export function updateStats() {
-    const modules = state.allModules.filter(pkg => !pkg.hidden);
-    const adapters = state.allAdapters.filter(pkg => !pkg.hidden);
-    // 分类计数徽章（分段控制器按钮上）
-    setText('category-count-all', modules.length + adapters.length);
-    setText('category-count-modules', modules.length);
-    setText('category-count-adapters', adapters.length);
+    // 分类计数徽章（分段控制器按钮上），隐藏条目不计入
+    let total = 0;
+    for (const t of Object.values(PACKAGE_TYPES)) {
+        const count = state[t.stateKey].filter(pkg => !pkg.hidden).length;
+        total += count;
+        setText('category-count-' + t.container, count);
+    }
+    setText('category-count-all', total);
 }
 
 function setText(id, value) {
@@ -628,14 +640,21 @@ const CATEGORY_PLACEHOLDER_ICONS = {
     7: 'fa-chart-column',
 };
 
+/** 类型固定占位图标：适配器插头、驱动数据库、CLI 终端 */
+const TYPE_PLACEHOLDER_ICONS = {
+    adapter: 'fa-plug',
+    driver: 'fa-database',
+    cli: 'fa-terminal'
+};
+
 /**
- * 模块头图占位：分类线性图标；适配器固定插头，无分类用方块
+ * 模块头图占位：类型固定图标优先，其余按分类线性图标，无分类用方块
  * @param {object} pkg 模块条目
  * @returns {string}
  */
 function modulePlaceholderHtml(pkg) {
-    const icon = pkg.type === 'adapter' ? 'fa-plug'
-        : (CATEGORY_PLACEHOLDER_ICONS[Number(pkg.category)] || 'fa-cube');
+    const icon = TYPE_PLACEHOLDER_ICONS[pkg.type]
+        || CATEGORY_PLACEHOLDER_ICONS[Number(pkg.category)] || 'fa-cube';
     return `<span class="module-logo-tile module-logo-ph"><i class="fas ${icon}" aria-hidden="true"></i></span>`;
 }
 
@@ -894,13 +913,16 @@ function cardTagsHtml(tags) {
 
 function emptyStateHtml() {
     const filtered = hasActiveFilters();
+    // 无筛选且停留在具体分类：空容器显示「暂无」文案
+    const titleKey = filtered ? 'market.empty.filtered'
+        : (activeCategory !== 'all' ? 'market.emptyCategory' : 'market.empty');
     return `
         <div class="empty-state">
             <picture class="empty-state-mascot-pic">
                 <source media="(prefers-reduced-motion: reduce)" srcset="assets/emotes/question-static.webp">
                 <img class="empty-state-mascot" src="assets/emotes/question.webp" alt="" aria-hidden="true" width="96" height="96" loading="lazy">
             </picture>
-            <h3 class="empty-state-title">${I18n.t(filtered ? 'market.empty.filtered' : 'market.empty')}</h3>
+            <h3 class="empty-state-title">${I18n.t(titleKey)}</h3>
             <p class="empty-state-desc">${I18n.t('market.empty.hint')}</p>
             ${filtered ? `<button type="button" class="filter-reset empty-state-action" data-action="clear-filters">
                 <i class="fas fa-times-circle"></i> ${I18n.t('market.filter.reset')}
@@ -1098,6 +1120,7 @@ function getIconByType(type) {
     const icons = {
         'module': '<i class="fas fa-puzzle-piece"></i>',
         'adapter': '<i class="fas fa-plug"></i>',
+        'driver': '<i class="fas fa-database"></i>',
         'cli': '<i class="fas fa-terminal"></i>'
     };
     return icons[type] || '<i class="fas fa-box"></i>';
