@@ -4,7 +4,7 @@
  * 仅放「被多个模块读写」的状态；只被单个模块使用的状态仍留在该模块内部。
  */
 
-import { CONFIG } from '../config.js?v=4c1f7a2e6b';
+import { CONFIG } from '../config.js?v=e127ecb28b';
 
 // 用户设置（设置 / 文档 / 市场等多模块共享）
 export const state = {
@@ -12,6 +12,8 @@ export const state = {
     // 模块市场数据（marketplace 渲染 + submit 去重校验共享）
     allModules: [],
     allAdapters: [],
+    allDrivers: [],
+    allClis: [],
     // 文档版本更新提示节流（nav 在线恢复时重置，docs 后台检查时置位）
     versionNotified: false,
 };

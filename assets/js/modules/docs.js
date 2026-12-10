@@ -6,17 +6,17 @@
  * updateLangSwitcherUI 也定义于此。
  */
 
-import { CONFIG } from '../config.js?v=4c1f7a2e6b';
-import { I18n } from '../i18n.js?v=4c1f7a2e6b';
-import { state, saveUserSettings } from '../core/state.js?v=4c1f7a2e6b';
-import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=4c1f7a2e6b';
-import { showEmotePop } from '../core/emote-pop.js?v=4c1f7a2e6b';
-import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=4c1f7a2e6b';
-import { DocsIndexManager } from './docs-index.js?v=4c1f7a2e6b';
-import { DocsContentCache } from './docs-cache.js?v=4c1f7a2e6b';
-import { renderModules } from './marketplace.js?v=a6f92c31d4';
-import { resetBanner } from './home.js?v=4c1f7a2e6b';
-import { updateView } from './nav.js?v=4c1f7a2e6b';
+import { CONFIG } from '../config.js?v=e127ecb28b';
+import { I18n } from '../i18n.js?v=e127ecb28b';
+import { state, saveUserSettings } from '../core/state.js?v=e127ecb28b';
+import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=e127ecb28b';
+import { showEmotePop } from '../core/emote-pop.js?v=e127ecb28b';
+import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=e127ecb28b';
+import { DocsIndexManager } from './docs-index.js?v=e127ecb28b';
+import { DocsContentCache } from './docs-cache.js?v=e127ecb28b';
+import { renderModules } from './marketplace.js?v=e127ecb28b';
+import { resetBanner } from './home.js?v=e127ecb28b';
+import { updateView } from './nav.js?v=e127ecb28b';
 
 // 导航状态管理（仅文档模块内部使用）
 let currentNavState = 'categories'; // 'categories', 'documents', 'chapters'

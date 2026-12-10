@@ -590,14 +590,15 @@ async function prefillEntryPages() {
     // ── market：统计数字 + 模块卡片 ──
     if (packages) {
         prefillSlot('market.html', 'market', 'market.html', (view) => {
+            // 类型（单数）→ packages.json 顶层容器（复数）
+            const typeContainers = { module: 'modules', adapter: 'adapters', driver: 'drivers', cli: 'clis' };
+            const typeIcons = { module: 'fa-puzzle-piece', adapter: 'fa-plug', driver: 'fa-database', cli: 'fa-terminal' };
             const items = [];
-            for (const [name, info] of Object.entries(packages.modules || {})) {
-                if (info.hidden) continue;
-                items.push({ ...info, name, type: 'module' });
-            }
-            for (const [name, info] of Object.entries(packages.adapters || {})) {
-                if (info.hidden) continue;
-                items.push({ ...info, name, type: 'adapter' });
+            for (const [type, container] of Object.entries(typeContainers)) {
+                for (const [name, info] of Object.entries(packages[container] || {})) {
+                    if (info.hidden) continue;
+                    items.push({ ...info, name, type });
+                }
             }
             items.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
 
@@ -605,9 +606,10 @@ async function prefillEntryPages() {
                 const el = view.querySelector('#' + id);
                 if (el) el.textContent = String(v);
             };
-            setStat('total-all-modules', items.length);
-            setStat('total-modules', items.filter((i) => i.type === 'module').length);
-            setStat('adapter-count', items.filter((i) => i.type === 'adapter').length);
+            setStat('category-count-all', items.length);
+            for (const [type, container] of Object.entries(typeContainers)) {
+                setStat('category-count-' + container, items.filter((i) => i.type === type).length);
+            }
 
             const catMap = packages.categories || {};
             const catName = (id) => {
@@ -619,7 +621,7 @@ async function prefillEntryPages() {
                 grid.innerHTML = items.map((p) => `
                     <div class="module-card${p.featured ? ' is-featured' : ''}">
                         <div class="module-header">
-                            <div class="module-icon"><i class="fas ${p.type === 'adapter' ? 'fa-plug' : 'fa-puzzle-piece'}"></i></div>
+                            <div class="module-icon"><i class="fas ${typeIcons[p.type] || 'fa-puzzle-piece'}"></i></div>
                             <div>
                                 <h3 class="module-name">${escapeHtml(p.name)}</h3>
                                 <div class="module-meta-row">
