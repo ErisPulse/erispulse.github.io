@@ -2,12 +2,12 @@
  * 导航与路由：汉堡菜单、基于 hash 的视图切换、Service Worker 注册、在线/离线感知
  */
 
-import { I18n } from "../i18n.js?v=4c1f7a2e6b";
-import { state } from "../core/state.js?v=4c1f7a2e6b";
-import { showMessage } from "../core/notify.js?v=4c1f7a2e6b";
-import * as docs from "./docs.js?v=4c1f7a2e6b";
-import * as market from "./marketplace.js?v=a6f92c31d4";
-import { loadContributors, loadStars } from "./about.js?v=4c1f7a2e6b";
+import { I18n } from "../i18n.js?v=e127ecb28b";
+import { state } from "../core/state.js?v=e127ecb28b";
+import { showMessage } from "../core/notify.js?v=e127ecb28b";
+import * as docs from "./docs.js?v=e127ecb28b";
+import * as market from "./marketplace.js?v=e127ecb28b";
+import { loadContributors, loadStars } from "./about.js?v=e127ecb28b";
 
 let _hashProgrammatic = false;
 

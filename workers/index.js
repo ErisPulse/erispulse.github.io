@@ -23,6 +23,9 @@ const ALLOWED_ORIGIN = 'https://www.erisdev.com';
 const SUBMIT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const MAX_DAILY_SUBMISSIONS = 3;
 
+// 类型（单数）→ packages.json 顶层容器（复数）
+const PACKAGE_TYPE_CONTAINERS = { module: 'modules', adapter: 'adapters', driver: 'drivers', cli: 'clis' };
+
 // ── 输入校验常量 ──
 const INJECTION_RE = /[\x00-\x1f<>`\\]/;                         // 阻止注入/HTML：控制字符、尖括号、反引号、反斜杠（描述/作者允许 | & 引号等正常文本）
 const SAFE_NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;               // 安全标识符：字母/数字开头 + 字母/数字/下划线/点/短横（模块/包名）
@@ -575,7 +578,7 @@ async function handleSubmitModule(request) {
             return jsonResponse({ error: 'Authentication required', code: 'AUTH_FAILED' }, 401);
         }
 
-        const validTypes = ['module', 'adapter'];
+        const validTypes = Object.keys(PACKAGE_TYPE_CONTAINERS);
         if (!validTypes.includes(submission.type)) {
             return jsonResponse({ error: `Invalid type: ${submission.type}` }, 400);
         }
@@ -726,13 +729,13 @@ async function handleMyModules(request) {
         const packages = await pkgResponse.json();
         const results = [];
 
-        for (const cat of ['modules', 'adapters']) {
+        for (const [type, cat] of Object.entries(PACKAGE_TYPE_CONTAINERS)) {
             const items = packages[cat] || {};
             for (const [name, info] of Object.entries(items)) {
                 if (info.submitted_by_uid === verifiedUser.uid) {
                     results.push({
                         name,
-                        type: cat === 'modules' ? 'module' : 'adapter',
+                        type,
                         package: info.package,
                         description: info.description,
                         author: info.author,
