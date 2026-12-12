@@ -289,11 +289,11 @@ function entityLogoHtml(docPath) {
 
 /** 静态页界面文案（按语言） */
 const STATIC_LABELS = {
-    'zh-CN': { docs: '文档中心', toc: '本页章节', prev: '上一篇', next: '下一篇', interactive: '在交互式文档中心打开', mirror: '本文为静态镜像，内容以交互版为准' },
-    en: { docs: 'Docs', toc: 'On this page', prev: 'Previous', next: 'Next', interactive: 'Open in interactive docs', mirror: 'Static mirror — the interactive version is canonical' },
-    'zh-TW': { docs: '文檔中心', toc: '本頁章節', prev: '上一篇', next: '下一篇', interactive: '在互動式文檔中心打開', mirror: '本文為靜態鏡像，內容以互動版為準' },
-    ja: { docs: 'ドキュメント', toc: 'このページのセクション', prev: '前へ', next: '次へ', interactive: 'インタラクティブ版で開く', mirror: '静的ミラーです。内容はインタラクティブ版が正となります' },
-    ru: { docs: 'Документация', toc: 'Разделы страницы', prev: 'Назад', next: 'Далее', interactive: 'Открыть интерактивную версию', mirror: 'Статическое зеркало — интерактивная версия является основной' },
+    'zh-CN': { docs: '文档中心', prev: '上一篇', next: '下一篇', interactive: '在交互式文档中心打开', mirror: '本文为静态镜像，内容以交互版为准' },
+    en: { docs: 'Docs', prev: 'Previous', next: 'Next', interactive: 'Open in interactive docs', mirror: 'Static mirror — the interactive version is canonical' },
+    'zh-TW': { docs: '文檔中心', prev: '上一篇', next: '下一篇', interactive: '在互動式文檔中心打開', mirror: '本文為靜態鏡像，內容以互動版為準' },
+    ja: { docs: 'ドキュメント', prev: '前へ', next: '次へ', interactive: 'インタラクティブ版で開く', mirror: '静的ミラーです。内容はインタラクティブ版が正となります' },
+    ru: { docs: 'Документация', prev: 'Назад', next: 'Далее', interactive: 'Открыть интерактивную версию', mirror: 'Статическое зеркало — интерактивная версия является основной' },
 };
 
 /** 抽取 H2/H3 章节锚点（renderMarkdown 已写入 id） */
@@ -353,20 +353,6 @@ function docPageHtml({ lang, docPath, title, category, group, html, description,
     const ogImage = SITE + '/assets/img/og-cover.png';
 
     const sidebar = buildSidebarTree(lang, tree || [], docPath, toc || []);
-
-    const chapterBar = toc && toc.length ? `
-    <details class="ds-chapter-bar">
-        <summary>
-            <span class="ds-chapter-bar-icon" aria-hidden="true"></span>
-            <span class="ds-chapter-bar-label">${escapeHtml(labels.toc)}</span>
-            <span class="ds-chapter-bar-chev" aria-hidden="true"></span>
-        </summary>
-        <div class="ds-chapter-bar-panel">
-            <div class="ds-chapter-rail">
-                ${toc.map((t) => `<a class="ds-chapter level-${t.level}" href="#${escapeHtml(t.id)}">${escapeHtml(t.text)}</a>`).join('\n                ')}
-            </div>
-        </div>
-    </details>` : '';
 
     const pager = (prev || next) ? `
     <nav class="doc-pager">
@@ -439,7 +425,6 @@ function docPageHtml({ lang, docPath, title, category, group, html, description,
         </aside>
 
         <main class="ds-main">
-            ${chapterBar}
             <nav class="doc-breadcrumbs" aria-label="Breadcrumb">
                 <a href="/docs.html">${escapeHtml(labels.docs)}</a>
                 <span class="doc-crumb-sep">/</span> ${crumbCategory}${crumbGroup}

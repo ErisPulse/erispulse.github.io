@@ -1384,7 +1384,6 @@ function fallbackCopy(text, onDone) {
 
 function setupDocumentationResponsive() {
     function handleResize() {
-        moveTocToSidebar();
         setupGlobalNavigationEvents();
     }
 
@@ -1856,7 +1855,6 @@ async function _renderDocContent(docPath, markdownContent, commitInfo, targetLin
         addCodeCopyButtons(docsContent);
         setupBackToTop();
         if (currentDocPath) renderDocFeedback(docsContent, currentDocPath);
-        renderInPageToc(docsContent);
     }, 100);
 }
 
@@ -1912,65 +1910,6 @@ function setupBackToTop() {
     if (backTopBound) return;
     backTopBound = true;
     const update = () => btn.classList.toggle('is-visible', window.scrollY > BACK_TO_TOP_THRESHOLD_PX);
-    window.addEventListener('scroll', update, { passive: true });
-    update();
-}
-
-/** 页内小目录最少需要的标题数，不足则不渲染 */
-const INPAGE_TOC_MIN = 4;
-
-/**
- * 页内小目录：正文右侧吸顶浮层，列出 h2/h3，随滚动高亮当前节。
- * 标题少于 INPAGE_TOC_MIN 时隐藏（短文不需要）。
- * @param {HTMLElement} container 正文容器
- */
-function renderInPageToc(container) {
-    const old = document.getElementById('docs-inpage-toc');
-    if (old) old.remove();
-    const headers = [...container.querySelectorAll('h2, h3')].filter(h => h.id && !h.closest('.markdown-alert'));
-    if (headers.length < INPAGE_TOC_MIN) return;
-
-    const view = document.getElementById('docs-view');
-    if (!view) return;
-    const nav = document.createElement('nav');
-    nav.className = 'docs-inpage-toc';
-    nav.id = 'docs-inpage-toc';
-    nav.setAttribute('aria-label', I18n.t('docs.onThisPage'));
-    nav.innerHTML = '<div class="docs-inpage-toc-title">' + I18n.t('docs.onThisPage') + '</div>' +
-        headers.map(h => '<a href="#' + encodeURIComponent(h.id) + '" class="docs-inpage-toc-item level-' + h.tagName.toLowerCase() + '" data-target="' + escapeHtml(h.id) + '">' +
-            escapeHtml(h.textContent.replace(/\s+/g, ' ').trim().slice(0, 40)) + '</a>').join('');
-    view.appendChild(nav);
-
-    // 按正文卡片右缘定位；右侧空隙不足以容纳（宽 + 两侧间距）时隐藏
-    const place = () => {
-        const card = document.querySelector('.docs-main');
-        if (!card) return;
-        const gap = window.innerWidth - card.getBoundingClientRect().right;
-        const width = nav.offsetWidth || 210;
-        nav.classList.toggle('is-hidden', gap < width + 72);
-        nav.style.right = Math.max(16, (gap - width) / 2) + 'px';
-    };
-    window.addEventListener('resize', place, { passive: true });
-    place();
-
-    // 点击：平滑滚动到节（不触发 hash 路由）
-    nav.addEventListener('click', e => {
-        const a = e.target.closest('a[data-target]');
-        if (!a) return;
-        e.preventDefault();
-        const h = document.getElementById(a.dataset.target);
-        if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-
-    // 随滚动高亮：取视口上部 35% 带内最后一个已滚过的标题
-    const update = () => {
-        let current = headers[0];
-        const line = window.innerHeight * 0.35;
-        for (const h of headers) {
-            if (h.getBoundingClientRect().top <= line) current = h; else break;
-        }
-        nav.querySelectorAll('a').forEach(a => a.classList.toggle('active', a.dataset.target === current.id));
-    };
     window.addEventListener('scroll', update, { passive: true });
     update();
 }
@@ -2454,9 +2393,6 @@ function wrapTables(htmlContent) {
     return htmlContent.replace(/<table([^>]*)>/gi, '<div class="table-wrapper"><table$1>').replace(/<\/table>/gi, '</table></div>');
 }
 
-function moveTocToSidebar() {
-    // 已弃用：TOC 现在集成到左侧导航栏的章节目录中
-}
 
 function renderCharts() {
     const chartContainers = document.querySelectorAll('.chart-container');
