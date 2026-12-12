@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>存储驱动核心概念 - ErisPulse 文档中心</title>
+    <meta name="description" content="什么时候需要读这篇：当你已跑通模板，要搞清注册名 / 方言名 / 配置节 / i18n 键之间的契约，或要实现连接池、事务连接与语句执行漏斗。还没跑通模板先看驱动开发入门。" />
+    <link rel="canonical" href="https://www.erisdev.com/docs/developer-guide/drivers/core-concepts.html" />
+    <link rel="alternate" hreflang="zh-CN" href="https://www.erisdev.com/docs/developer-guide/drivers/core-concepts.html" />
+    <link rel="alternate" hreflang="en" href="https://www.erisdev.com/docs/en/developer-guide/drivers/core-concepts.html" />
+    <link rel="alternate" hreflang="zh-TW" href="https://www.erisdev.com/docs/zh-TW/developer-guide/drivers/core-concepts.html" />
+    <link rel="alternate" hreflang="ja" href="https://www.erisdev.com/docs/ja/developer-guide/drivers/core-concepts.html" />
+    <link rel="alternate" hreflang="ru" href="https://www.erisdev.com/docs/ru/developer-guide/drivers/core-concepts.html" />
+    <meta property="og:title" content="存储驱动核心概念 - ErisPulse 文档中心" />
+    <meta property="og:description" content="什么时候需要读这篇：当你已跑通模板，要搞清注册名 / 方言名 / 配置节 / i18n 键之间的契约，或要实现连接池、事务连接与语句执行漏斗。还没跑通模板先看驱动开发入门。" />
+    <meta property="og:url" content="https://www.erisdev.com/docs/developer-guide/drivers/core-concepts.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:image" content="https://www.erisdev.com/assets/img/og-cover.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://www.erisdev.com/assets/img/og-cover.png" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/assets/img/logo-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"存储驱动核心概念","description":"什么时候需要读这篇：当你已跑通模板，要搞清注册名 / 方言名 / 配置节 / i18n 键之间的契约，或要实现连接池、事务连接与语句执行漏斗。还没跑通模板先看驱动开发入门。","url":"https://www.erisdev.com/docs/developer-guide/drivers/core-concepts.html","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","name":"ErisPulse 文档中心","url":"https://www.erisdev.com/docs.html"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"文档中心","item":"https://www.erisdev.com/docs.html"},{"@type":"ListItem","position":2,"name":"开发者指南","item":"https://www.erisdev.com/docs/developer-guide/drivers/core-concepts.html"},{"@type":"ListItem","position":3,"name":"存储驱动核心概念"}]}</script>
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <link rel="stylesheet" href="/assets/css/markdown.css" />
+    <link rel="stylesheet" href="/assets/css/doc-static.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+</head>
+<body class="doc-static-page">
+    <header class="ds-top">
+        <a class="ds-brand" href="/">
+            <img class="ds-brand-icon" src="/assets/img/logo.png" alt="ErisPulse" />
+            <span>ErisPulse</span>
+        </a>
+        <div class="ds-top-right">
+            <div class="doc-langs"><a class="doc-lang-link current" href="https://www.erisdev.com/docs/developer-guide/drivers/core-concepts.html">简体中文</a>
+<a class="doc-lang-link" href="https://www.erisdev.com/docs/en/developer-guide/drivers/core-concepts.html">English</a>
+<a class="doc-lang-link" href="https://www.erisdev.com/docs/zh-TW/developer-guide/drivers/core-concepts.html">繁體中文</a>
+<a class="doc-lang-link" href="https://www.erisdev.com/docs/ja/developer-guide/drivers/core-concepts.html">日本語</a>
+<a class="doc-lang-link" href="https://www.erisdev.com/docs/ru/developer-guide/drivers/core-concepts.html">Русский</a></div>
+            <a class="ds-interactive" href="https://www.erisdev.com/#docs/developer-guide/drivers/core-concepts.md">在交互式文档中心打开 →</a>
+        </div>
+    </header>
+
+    <div class="ds-layout">
+        <aside class="ds-sidebar">
+            <div class="ds-sidebar-title">文档中心</div>
+            <nav class="ds-side-nav"><details class="ds-cat"><summary><span class="ds-cat-name">快速开始</span><span class="ds-cat-count">4</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/README.html">ErisPulse 文档</a><a class="ds-doc" href="/docs/quick-start.html">快速开始</a><a class="ds-doc" href="/docs/architecture.html">架构概览</a><a class="ds-doc" href="/docs/bug-tracker.html">Bug 追踪器</a></div></details><details class="ds-cat"><summary><span class="ds-cat-name">入门指南</span><span class="ds-cat-count">6</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/getting-started/first-bot.html">创建第一个机器人</a><a class="ds-doc" href="/docs/getting-started/README.html">入门指南</a><a class="ds-doc" href="/docs/getting-started/basic-concepts.html">基础概念</a><a class="ds-doc" href="/docs/getting-started/common-tasks.html">常见任务示例</a><a class="ds-doc" href="/docs/getting-started/event-handling.html">事件处理入门</a><a class="ds-doc" href="/docs/getting-started/ide-completion.html">类型存根生成（IDE 补全）</a></div></details><details class="ds-cat"><summary><span class="ds-cat-name">用户使用指南</span><span class="ds-cat-count">7</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/user-guide/README.html">用户使用指南</a><a class="ds-doc" href="/docs/user-guide/installation.html">安装参考</a><a class="ds-doc" href="/docs/user-guide/configuration.html">配置文件说明</a><a class="ds-doc" href="/docs/user-guide/cli-reference.html">CLI 命令参考</a><a class="ds-doc" href="/docs/user-guide/deployment.html">部署指南</a><a class="ds-doc" href="/docs/user-guide/migration.html">升级迁移指南</a><a class="ds-doc" href="/docs/user-guide/faq.html">常见问题（FAQ）</a></div></details><details class="ds-cat" open><summary><span class="ds-cat-name">开发者指南</span><span class="ds-cat-count">20</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/developer-guide/README.html">开发者指南</a><a class="ds-doc" href="/docs/developer-guide/publishing.html">发布与模块商店指南</a><a class="ds-doc" href="/docs/developer-guide/testing.html">模块测试（ErisPulse-Testing）</a><a class="ds-doc" href="/docs/developer-guide/orm.html">数据模型层（ORM）</a><a class="ds-doc" href="/docs/developer-guide/configuration.html">配置与 UI 元数据</a><a class="ds-doc" href="/docs/developer-guide/modules/getting-started.html">模块开发入门</a><a class="ds-doc" href="/docs/developer-guide/modules/core-concepts.html">模块核心概念</a><a class="ds-doc" href="/docs/developer-guide/modules/event-wrapper.html">Event 包装类详解</a><a class="ds-doc" href="/docs/developer-guide/modules/best-practices.html">模块开发最佳实践</a><a class="ds-doc" href="/docs/developer-guide/adapters/getting-started.html">适配器开发入门</a><a class="ds-doc" href="/docs/developer-guide/adapters/core-concepts.html">适配器核心概念</a><a class="ds-doc" href="/docs/developer-guide/adapters/send-dsl.html">SendDSL 详解</a><a class="ds-doc" href="/docs/developer-guide/adapters/best-practices.html">适配器开发最佳实践</a><a class="ds-doc" href="/docs/developer-guide/adapters/converter.html">事件转换器实现指南</a><a class="ds-doc" href="/docs/developer-guide/cli/best-practices.html">CLI 扩展最佳实践</a><a class="ds-doc" href="/docs/developer-guide/cli/core-concepts.html">CLI 扩展核心概念</a><a class="ds-doc" href="/docs/developer-guide/cli/getting-started.html">CLI 扩展开发入门</a><a class="ds-doc" href="/docs/developer-guide/drivers/best-practices.html">存储驱动最佳实践</a><a class="ds-doc current" href="/docs/developer-guide/drivers/core-concepts.html">存储驱动核心概念</a><div class="ds-chapters"><a class="ds-chapter level-2" href="#注册与发现">注册与发现</a><a class="ds-chapter level-2" href="#四件套契约">四件套契约</a><a class="ds-chapter level-2" href="#方言要覆写什么">方言要覆写什么</a><a class="ds-chapter level-2" href="#连接与执行漏斗">连接与执行漏斗</a><a class="ds-chapter level-2" href="#能力声明">能力声明</a><a class="ds-chapter level-2" href="#故障软降级">故障软降级</a><a class="ds-chapter level-2" href="#非-sql-后端">非 SQL 后端</a><a class="ds-chapter level-2" href="#下一步">下一步</a></div><a class="ds-doc" href="/docs/developer-guide/drivers/getting-started.html">存储驱动开发入门</a></div></details><details class="ds-cat"><summary><span class="ds-cat-name">平台特性指南</span><span class="ds-cat-count">23</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/platform-guide/README.html">ErisPulse PlatformFeatures 文档</a><a class="ds-doc" href="/docs/platform-guide/onebot11.html">OneBot11平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/onebot12.html">OneBot12平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/telegram.html">Telegram平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/email.html">邮件平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/yunhu.html">云湖平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/yunhu_user.html">云湖用户平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/qqbot.html">QQBot平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/kook.html">Kook平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/matrix.html">Matrix平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/discord.html">Discord 平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/wechatmp.html">微信公众号（WechatMp）适配器 - 平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/webhook.html">Webhook 通用桥接适配器平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/ideaura.html">花枫咖啡馆（RockyChat）平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/maintain-notes.html">文档维护说明</a><a class="ds-doc" href="/docs/platform-guide/bilibili.html">Bilibili 平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/minecraft.html">Minecraft 平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/oopz.html">Oopz 平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/sandbox.html">Sandbox 平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/snowluma.html">SnowLuma平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/terminal.html">Terminal 平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/wechatclaw.html">微信 ClawBot（WechatClaw）适配器 - 平台特性文档</a><a class="ds-doc" href="/docs/platform-guide/wecom.html">企业微信（WeCom）平台特性文档</a></div></details><details class="ds-cat"><summary><span class="ds-cat-name">API 参考</span><span class="ds-cat-count">4</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/api-reference/README.html">API 参考</a><a class="ds-doc" href="/docs/api-reference/adapter-system.html">适配器系统 API</a><a class="ds-doc" href="/docs/api-reference/core-modules.html">核心模块 API</a><a class="ds-doc" href="/docs/api-reference/event-system.html">事件系统 API</a></div></details><details class="ds-cat"><summary><span class="ds-cat-name">高级主题</span><span class="ds-cat-count">22</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/advanced/README.html">高级主题</a><a class="ds-doc" href="/docs/advanced/lifecycle.html">生命周期管理</a><a class="ds-doc" href="/docs/advanced/lazy-loading.html">懒加载模块系统</a><a class="ds-doc" href="/docs/advanced/router.html">路由管理器</a><a class="ds-doc" href="/docs/advanced/message-builder.html">MessageBuilder 详解</a><a class="ds-doc" href="/docs/advanced/conversation.html">Conversation 多轮对话</a><a class="ds-doc" href="/docs/advanced/client.html">网络客户端</a><a class="ds-doc" href="/docs/advanced/sql-builder.html">SQL 查询构建器</a><a class="ds-doc" href="/docs/advanced/i18n.html">国际化 (i18n) 系统</a><a class="ds-doc" href="/docs/advanced/scope.html">作用域（scope）</a><a class="ds-doc" href="/docs/advanced/ownership.html">归属权（owner）系统</a><a class="ds-doc" href="/docs/advanced/interaction.html">交互会话系统</a><a class="ds-doc" href="/docs/advanced/shadow.html">影子模块与灰度转正</a><a class="ds-doc" href="/docs/advanced/module-communication.html">模块间通信</a><a class="ds-doc" href="/docs/advanced/storage-backends.html">存储后端</a><a class="ds-doc" href="/docs/advanced/errors.html">异常体系与捕获指南</a><a class="ds-doc" href="/docs/advanced/connections.html">连接池与广播</a><a class="ds-doc" href="/docs/advanced/performance.html">性能基准与调优</a><a class="ds-doc" href="/docs/advanced/records.html">事件台账（records）</a><a class="ds-doc" href="/docs/advanced/runtime.html">runtime 工具带</a><a class="ds-doc" href="/docs/advanced/startup.html">启动流程与手动控制</a><a class="ds-doc" href="/docs/advanced/transcript.html">会话收件箱（Transcript）</a></div></details><details class="ds-cat"><summary><span class="ds-cat-name">生态模块</span><span class="ds-cat-count">8</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/ecosystem/README.html">生态模块</a><a class="ds-doc" href="/docs/ecosystem/app.html">ErisPulse-App</a><a class="ds-doc" href="/docs/ecosystem/dashboard.html">ErisPulse-Dashboard</a><a class="ds-doc" href="/docs/ecosystem/cron.html">ErisPulse-Cron</a><a class="ds-doc" href="/docs/ecosystem/takumi.html">ErisPulse-Takumi</a><a class="ds-doc" href="/docs/ecosystem/apimcp.html">ErisPulse-ApiMCP 用 AI 客户端操控机器人</a><a class="ds-doc" href="/docs/ecosystem/qvqchat.html">ErisPulse-QvQChat 通用智能体</a><a class="ds-doc" href="/docs/ecosystem/workbench.html">ErisPulse 工作台</a></div></details><details class="ds-cat"><summary><span class="ds-cat-name">AI 辅助开发</span><span class="ds-cat-count">1</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/ai-support/README.html">AI 辅助开发</a></div></details><details class="ds-cat"><summary><span class="ds-cat-name">技术标准</span><span class="ds-cat-count">9</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/standards/README.html">技术标准</a><a class="ds-doc" href="/docs/standards/session-types.html">ErisPulse 会话类型标准</a><a class="ds-doc" href="/docs/standards/api-response.html">ErisPulse 适配器标准化返回规范</a><a class="ds-doc" href="/docs/standards/event-conversion.html">适配器标准化转换规范</a><a class="ds-doc" href="/docs/standards/send-method-spec.html">ErisPulse 发送方法规范</a><a class="ds-doc" href="/docs/standards/request-action-spec.html">ErisPulse 请求操作规范</a><a class="ds-doc" href="/docs/standards/api-action-spec.html">ErisPulse API 动作标准</a><a class="ds-doc" href="/docs/standards/action-coverage.html">OneBot12 标准动作适配器覆盖对照</a><a class="ds-doc" href="/docs/standards/standardization-guide.html">适配器标准化指南（总纲）</a></div></details><details class="ds-cat"><summary><span class="ds-cat-name">API</span><span class="ds-cat-count">154</span><i class="ds-cat-chev" aria-hidden="true"></i></summary><div class="ds-docs"><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/__init__.html">`ErisPulse.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/__main__.html">`ErisPulse.__main__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/sdk.html">`ErisPulse.sdk` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/README.html">ErisPulse API 文档</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/__init__.html">`ErisPulse.Core.Bases.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/adapter.html">`ErisPulse.Core.Bases.adapter` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/adapter_patterns.html">`ErisPulse.Core.Bases.adapter_patterns` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/api_dsl.html">`ErisPulse.Core.Bases.api_dsl` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/client.html">`ErisPulse.Core.Bases.client` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/config_schema.html">`ErisPulse.Core.Bases.config_schema` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/converter.html">`ErisPulse.Core.Bases.converter` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/errors.html">`ErisPulse.Core.Bases.errors` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/i18n_schema.html">`ErisPulse.Core.Bases.i18n_schema` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/kv_builder.html">`ErisPulse.Core.Bases.kv_builder` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/manager.html">`ErisPulse.Core.Bases.manager` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/model.html">`ErisPulse.Core.Bases.model` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/module.html">`ErisPulse.Core.Bases.module` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/router.html">`ErisPulse.Core.Bases.router` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/send_builder.html">`ErisPulse.Core.Bases.send_builder` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/send_rules.html">`ErisPulse.Core.Bases.send_rules` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/sql_base.html">`ErisPulse.Core.Bases.sql_base` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/storage.html">`ErisPulse.Core.Bases.storage` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Bases/websocket.html">`ErisPulse.Core.Bases.websocket` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/__init__.html">`ErisPulse.Core.Event.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/base.html">`ErisPulse.Core.Event.base` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/command.html">`ErisPulse.Core.Event.command` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/command_args.html">`ErisPulse.Core.Event.command_args` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/command_flow.html">`ErisPulse.Core.Event.command_flow` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/conversation.html">`ErisPulse.Core.Event.conversation` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/governance.html">`ErisPulse.Core.Event.governance` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/interaction.html">`ErisPulse.Core.Event.interaction` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/message.html">`ErisPulse.Core.Event.message` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/message_builder.html">`ErisPulse.Core.Event.message_builder` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/meta.html">`ErisPulse.Core.Event.meta` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/notice.html">`ErisPulse.Core.Event.notice` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/overrides.html">`ErisPulse.Core.Event.overrides` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/request.html">`ErisPulse.Core.Event.request` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/session_type.html">`ErisPulse.Core.Event.session_type` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/throttle.html">`ErisPulse.Core.Event.throttle` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/trace.html">`ErisPulse.Core.Event.trace` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/Event/wrapper.html">`ErisPulse.Core.Event.wrapper` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/__init__.html">`ErisPulse.Core.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/adapter.html">`ErisPulse.Core.adapter` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/assets/__init__.html">`ErisPulse.Core.assets.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/client.html">`ErisPulse.Core.client` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/config.html">`ErisPulse.Core.config` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/connections.html">`ErisPulse.Core.connections` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/constants.html">`ErisPulse.Core.constants` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/di.html">`ErisPulse.Core.di` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/drivers.html">`ErisPulse.Core.drivers` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/file.html">`ErisPulse.Core.file` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/i18n/__init__.html">`ErisPulse.Core.i18n.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/i18n/constants.html">`ErisPulse.Core.i18n.constants` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/i18n/locales/__init__.html">`ErisPulse.Core.i18n.locales.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/i18n/locales/en.html">`ErisPulse.Core.i18n.locales.en` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/i18n/locales/ja.html">`ErisPulse.Core.i18n.locales.ja` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/i18n/locales/ru.html">`ErisPulse.Core.i18n.locales.ru` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/i18n/locales/zh_cn.html">`ErisPulse.Core.i18n.locales.zh_cn` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/i18n/locales/zh_tw.html">`ErisPulse.Core.i18n.locales.zh_tw` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/lifecycle.html">`ErisPulse.Core.lifecycle` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/logger.html">`ErisPulse.Core.logger` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/master.html">`ErisPulse.Core.master` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/module.html">`ErisPulse.Core.module` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/ownership.html">`ErisPulse.Core.ownership` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/records.html">`ErisPulse.Core.records` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/router.html">`ErisPulse.Core.router` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/scope.html">`ErisPulse.Core.scope` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/shadow.html">`ErisPulse.Core.shadow` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/storage/__init__.html">`ErisPulse.Core.storage.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/storage/mysql.html">`ErisPulse.Core.storage.mysql` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/storage/postgres.html">`ErisPulse.Core.storage.postgres` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/storage/sqlite.html">`ErisPulse.Core.storage.sqlite` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/text_match.html">`ErisPulse.Core.text_match` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/Core/transcript.html">`ErisPulse.Core.transcript` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/__init__.html">`ErisPulse.CLI.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/base.html">`ErisPulse.CLI.base` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/cli.html">`ErisPulse.CLI.cli` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/__init__.html">`ErisPulse.CLI.commands.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/config.html">`ErisPulse.CLI.commands.config` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/create.html">`ErisPulse.CLI.commands.create` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/doctor.html">`ErisPulse.CLI.commands.doctor` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/init.html">`ErisPulse.CLI.commands.init` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/install.html">`ErisPulse.CLI.commands.install` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/language.html">`ErisPulse.CLI.commands.language` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/list.html">`ErisPulse.CLI.commands.list` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/list_remote.html">`ErisPulse.CLI.commands.list_remote` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/logs.html">`ErisPulse.CLI.commands.logs` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/run.html">`ErisPulse.CLI.commands.run` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/runtime.html">`ErisPulse.CLI.commands.runtime` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/self_update.html">`ErisPulse.CLI.commands.self_update` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/types.html">`ErisPulse.CLI.commands.types` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/uninstall.html">`ErisPulse.CLI.commands.uninstall` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/upgrade.html">`ErisPulse.CLI.commands.upgrade` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/commands/version.html">`ErisPulse.CLI.commands.version` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/console.html">`ErisPulse.CLI.console` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/constants.html">`ErisPulse.CLI.constants` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/hints.html">`ErisPulse.CLI.hints` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/i18n/__init__.html">`ErisPulse.CLI.i18n.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/i18n/locales/__init__.html">`ErisPulse.CLI.i18n.locales.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/i18n/locales/en.html">`ErisPulse.CLI.i18n.locales.en` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/i18n/locales/ja.html">`ErisPulse.CLI.i18n.locales.ja` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/i18n/locales/ru.html">`ErisPulse.CLI.i18n.locales.ru` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/i18n/locales/zh_cn.html">`ErisPulse.CLI.i18n.locales.zh_cn` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/i18n/locales/zh_tw.html">`ErisPulse.CLI.i18n.locales.zh_tw` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/registry.html">`ErisPulse.CLI.registry` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/utils/__init__.html">`ErisPulse.CLI.utils.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/utils/child_reaper.html">`ErisPulse.CLI.utils.child_reaper` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/utils/config_wizard.html">`ErisPulse.CLI.utils.config_wizard` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/utils/display.html">`ErisPulse.CLI.utils.display` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/utils/interactive.html">`ErisPulse.CLI.utils.interactive` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/utils/package_manager.html">`ErisPulse.CLI.utils.package_manager` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/utils/runtime_state.html">`ErisPulse.CLI.utils.runtime_state` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/CLI/utils/scaffold_text.html">`ErisPulse.CLI.utils.scaffold_text` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/__init__.html">`ErisPulse.runtime.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/config_schema.html">`ErisPulse.runtime.config_schema` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/context.html">`ErisPulse.runtime.context` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/dev_watch.html">`ErisPulse.runtime.dev_watch` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/diagnostics.html">`ErisPulse.runtime.diagnostics` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/example_config.html">`ErisPulse.runtime.example_config` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/exceptions.html">`ErisPulse.runtime.exceptions` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/file_watcher.html">`ErisPulse.runtime.file_watcher` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/frame_config.html">`ErisPulse.runtime.frame_config` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/frame_config_schema.html">`ErisPulse.runtime.frame_config_schema` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/hints.html">`ErisPulse.runtime.hints` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/hot_reload.html">`ErisPulse.runtime.hot_reload` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/kernel.html">`ErisPulse.runtime.kernel` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/memory.html">`ErisPulse.runtime.memory` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/metrics.html">`ErisPulse.runtime.metrics` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/owner_cleanup.html">`ErisPulse.runtime.owner_cleanup` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/package_reload.html">`ErisPulse.runtime.package_reload` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/plugin_reload.html">`ErisPulse.runtime.plugin_reload` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/proactive_gc.html">`ErisPulse.runtime.proactive_gc` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/process_state.html">`ErisPulse.runtime.process_state` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/reload_ops.html">`ErisPulse.runtime.reload_ops` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/reload_target.html">`ErisPulse.runtime.reload_target` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/resource_track.html">`ErisPulse.runtime.resource_track` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/sdk_initializer.html">`ErisPulse.runtime.sdk_initializer` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/tasks.html">`ErisPulse.runtime.tasks` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/troubleshoot.html">`ErisPulse.runtime.troubleshoot` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/runtime/version.html">`ErisPulse.runtime.version` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/loaders/__init__.html">`ErisPulse.loaders.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/loaders/_reload_utils.html">`ErisPulse.loaders._reload_utils` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/loaders/adapter.html">`ErisPulse.loaders.adapter` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/loaders/bases/loader.html">`ErisPulse.loaders.bases.loader` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/loaders/driver.html">`ErisPulse.loaders.driver` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/loaders/module.html">`ErisPulse.loaders.module` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/loaders/plugin_folder.html">`ErisPulse.loaders.plugin_folder` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/loaders/strategy.html">`ErisPulse.loaders.strategy` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/loaders/strict.html">`ErisPulse.loaders.strict` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/finders/__init__.html">`ErisPulse.finders.__init__` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/finders/adapter.html">`ErisPulse.finders.adapter` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/finders/bases/finder.html">`ErisPulse.finders.bases.finder` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/finders/driver.html">`ErisPulse.finders.driver` 模块</a><a class="ds-doc" href="/docs/api-reference/auto_api/ErisPulse/finders/module.html">`ErisPulse.finders.module` 模块</a></div></details></nav>
+        </aside>
+
+        <main class="ds-main">
+            
+    <details class="ds-chapter-bar">
+        <summary>
+            <span class="ds-chapter-bar-icon" aria-hidden="true"></span>
+            <span class="ds-chapter-bar-label">本页章节</span>
+            <span class="ds-chapter-bar-chev" aria-hidden="true"></span>
+        </summary>
+        <div class="ds-chapter-bar-panel">
+            <div class="ds-chapter-rail">
+                <a class="ds-chapter level-2" href="#注册与发现">注册与发现</a>
+                <a class="ds-chapter level-2" href="#四件套契约">四件套契约</a>
+                <a class="ds-chapter level-2" href="#方言要覆写什么">方言要覆写什么</a>
+                <a class="ds-chapter level-2" href="#连接与执行漏斗">连接与执行漏斗</a>
+                <a class="ds-chapter level-2" href="#能力声明">能力声明</a>
+                <a class="ds-chapter level-2" href="#故障软降级">故障软降级</a>
+                <a class="ds-chapter level-2" href="#非-sql-后端">非 SQL 后端</a>
+                <a class="ds-chapter level-2" href="#下一步">下一步</a>
+            </div>
+        </div>
+    </details>
+            <nav class="doc-breadcrumbs" aria-label="Breadcrumb">
+                <a href="/docs.html">文档中心</a>
+                <span class="doc-crumb-sep">/</span> 开发者指南 <span class="doc-crumb-sep">/</span> Drivers
+                <span class="doc-crumb-sep">/</span> <span>存储驱动核心概念</span>
+            </nav>
+            <div class="doc-interactive">
+                <span>本文为静态镜像，内容以交互版为准</span>
+                <a href="https://www.erisdev.com/#docs/developer-guide/drivers/core-concepts.md">在交互式文档中心打开 →</a>
+            </div>
+            
+            <article class="markdown-content" id="docs-content">
+                <h1 id="存储驱动核心概念">存储驱动核心概念</h1>
+<div class="markdown-alert markdown-alert-tip">
+<p><i aria-label="Tip" role="img" class="fas fa-lightbulb markdown-alert-icon"></i><strong>什么时候需要读这篇</strong>：当你已跑通模板，要搞清注册名 / 方言名 / 配置节 / i18n 键之间的契约，或要实现连接池、事务连接与语句执行漏斗。还没跑通模板先看<a href="/docs/developer-guide/drivers/getting-started.html">驱动开发入门</a>。</p>
+</div>
+<h2 id="注册与发现">注册与发现</h2>
+<p>后端经注册表发现，不限于内置三种。内置 sqlite 导入时自注册；mysql / postgres 由独立官方包（<code>ErisPulse-Storage-MySQL</code> / <code>ErisPulse-Storage-Postgres</code>）经 entry-points 注册，外部后端与内置后端地位相同。</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>Item / 项</th>
+<th>Description / 说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>注册 / Register</td>
+<td>包模块导入时调用 <code>register_storage_backend(name, cls)</code>；<code>ErisPulse.storage.backend</code> 填注册名即启用</td>
+</tr>
+<tr>
+<td>发现 / Discovery</td>
+<td><code>pyproject.toml</code> 声明 entry-points 组 <code>erispulse.driver.storage</code>（第二字段 driver、第三字段类目；旧组 <code>erispulse.storage.backends</code> 兼容扫描），框架创建存储实例前扫描并加载</td>
+</tr>
+<tr>
+<td>名字一致 / Naming</td>
+<td>注册名 = <code>dialect.name</code> = 配置节名 <code>ErisPulse.storage.&lt;注册名&gt;</code>，三处一致</td>
+</tr>
+<tr>
+<td>未注册的后端</td>
+<td>报错并列出当前可用后端，不静默回落 sqlite</td>
+</tr>
+</tbody></table></div>
+<p>注册表查询：</p>
+<pre><code class="language-python"><span class="token keyword">from</span> ErisPulse<span class="token punctuation">.</span>Core<span class="token punctuation">.</span>storage <span class="token keyword">import</span> <span class="token punctuation">(</span>
+    get_backend_config_class<span class="token punctuation">,</span>
+    get_backend_schema<span class="token punctuation">,</span>
+    get_registered_backends<span class="token punctuation">,</span>
+<span class="token punctuation">)</span>
+
+<span class="token keyword">print</span><span class="token punctuation">(</span>get_registered_backends<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>        <span class="token comment"># 已注册后端名</span>
+<span class="token keyword">print</span><span class="token punctuation">(</span>get_backend_schema<span class="token punctuation">(</span><span class="token string">"mydb"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>       <span class="token comment"># 配置声明渲染出的表单 schema</span>
+<span class="token keyword">print</span><span class="token punctuation">(</span>get_backend_config_class<span class="token punctuation">(</span><span class="token string">"mydb"</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token comment"># ConfigClass 本身</span>
+</code></pre>
+<h2 id="四件套契约">四件套契约</h2>
+<p>一个 SQL 驱动由四个声明组成，框架按声明生成配置模板、面板表单与翻译键：</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>声明</th>
+<th>基类</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ConfigClass</code></td>
+<td><code>BaseConfig</code>（dataclass）</td>
+<td>字段即配置项，默认值 / 描述 / 控件由此声明；配置节 <code>ErisPulse.storage.&lt;注册名&gt;</code></td>
+</tr>
+<tr>
+<td><code>I18nClass</code></td>
+<td><code>BaseI18n</code></td>
+<td>翻译键声明，注册时自动登记；未显式指定 <code>key</code> 的键取 <code>core.storage.cfg.&lt;注册名&gt;.&lt;属性名&gt;</code>，i18n 域 <code>storage.&lt;注册名&gt;</code></td>
+</tr>
+<tr>
+<td><code>dialect</code></td>
+<td><code>SQLDialect</code> 实例</td>
+<td>注册名、驱动导入名、占位符风格、列类型、UPSERT 与 DDL</td>
+</tr>
+<tr>
+<td><code>Storage</code></td>
+<td><code>SQLStorageBase</code></td>
+<td>连接管理与执行漏斗；类属性挂 <code>ConfigClass</code> / <code>I18nClass</code> / <code>dialect</code></td>
+</tr>
+</tbody></table></div>
+<p>配置字段的描述引用 i18n 键，控件与分组写在 <code>metadata</code>：</p>
+<pre><code class="language-python"><span class="token keyword">from</span> dataclasses <span class="token keyword">import</span> dataclass<span class="token punctuation">,</span> field
+
+<span class="token keyword">from</span> ErisPulse<span class="token punctuation">.</span>Core<span class="token punctuation">.</span>Bases<span class="token punctuation">.</span>config_schema <span class="token keyword">import</span> BaseConfig
+<span class="token keyword">from</span> ErisPulse<span class="token punctuation">.</span>Core<span class="token punctuation">.</span>Bases<span class="token punctuation">.</span>i18n_schema <span class="token keyword">import</span> BaseI18n<span class="token punctuation">,</span> I18nKey
+
+
+<span class="token keyword">class</span> <span class="token class-name">MyI18nKeys</span><span class="token punctuation">(</span>BaseI18n<span class="token punctuation">)</span><span class="token punctuation">:</span>
+    host <span class="token operator">=</span> I18nKey<span class="token punctuation">(</span>default<span class="token operator">=</span><span class="token string">"Host"</span><span class="token punctuation">,</span> zh_CN<span class="token operator">=</span><span class="token string">"主机"</span><span class="token punctuation">,</span> zh_TW<span class="token operator">=</span><span class="token string">"主機"</span><span class="token punctuation">,</span> en<span class="token operator">=</span><span class="token string">"Host"</span><span class="token punctuation">,</span> ja<span class="token operator">=</span><span class="token string">"ホスト"</span><span class="token punctuation">,</span> ru<span class="token operator">=</span><span class="token string">"Хост"</span><span class="token punctuation">)</span>
+
+
+<span class="token decorator annotation punctuation">@dataclass</span>
+<span class="token keyword">class</span> <span class="token class-name">MyConfig</span><span class="token punctuation">(</span>BaseConfig<span class="token punctuation">)</span><span class="token punctuation">:</span>
+    host<span class="token punctuation">:</span> <span class="token builtin">str</span> <span class="token operator">=</span> field<span class="token punctuation">(</span>
+        default<span class="token operator">=</span><span class="token string">"127.0.0.1"</span><span class="token punctuation">,</span>
+        metadata<span class="token operator">=</span><span class="token punctuation">{</span>
+            <span class="token string">"description"</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">"i18n"</span><span class="token punctuation">:</span> <span class="token string">"core.storage.cfg.mydb.host"</span><span class="token punctuation">,</span> <span class="token string">"default"</span><span class="token punctuation">:</span> <span class="token string">"Host"</span><span class="token punctuation">}</span><span class="token punctuation">,</span>
+            <span class="token string">"required"</span><span class="token punctuation">:</span> <span class="token boolean">False</span><span class="token punctuation">,</span>
+            <span class="token string">"ui"</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">"widget"</span><span class="token punctuation">:</span> <span class="token string">"text"</span><span class="token punctuation">,</span> <span class="token string">"group"</span><span class="token punctuation">:</span> <span class="token string">"connection"</span><span class="token punctuation">,</span> <span class="token string">"order"</span><span class="token punctuation">:</span> <span class="token number">1</span><span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token punctuation">)</span>
+</code></pre>
+<p>完整可运行骨架见模板仓 <code>src/erispulse_storage_template/driver.py</code>。</p>
+<h2 id="方言要覆写什么">方言要覆写什么</h2>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>成员</th>
+<th>默认</th>
+<th>何时覆写</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td><code>""</code></td>
+<td>必填，注册名</td>
+</tr>
+<tr>
+<td><code>extra_name</code></td>
+<td><code>""</code></td>
+<td>兼容旧配置节名时填</td>
+</tr>
+<tr>
+<td><code>driver_module</code></td>
+<td><code>""</code>（零依赖内置驱动）</td>
+<td>需要第三方客户端时填其导入名</td>
+</tr>
+<tr>
+<td><code>translate_sql(sql)</code></td>
+<td>原样返回</td>
+<td>通用 <code>?</code> 占位符转平台风格（<code>%s</code> / <code>$1..$n</code>）</td>
+</tr>
+<tr>
+<td><code>quote(name)</code></td>
+<td><code>"name"</code></td>
+<td>平台标识符引用风格不同（反引号 / 方括号）</td>
+</tr>
+<tr>
+<td><code>key_column_type</code> / <code>value_column_type</code></td>
+<td><code>TEXT</code> / <code>TEXT</code></td>
+<td>KV 表主键需要长度限制或二进制类型</td>
+</tr>
+<tr>
+<td><code>kv_table_ddl(...)</code> / <code>upsert_kv_sql(...)</code></td>
+<td>通用建表与 UPSERT</td>
+<td>平台语法不同（<code>ON CONFLICT</code> / <code>ON DUPLICATE KEY</code>）</td>
+</tr>
+</tbody></table></div>
+<h2 id="连接与执行漏斗">连接与执行漏斗</h2>
+<p><code>SQLStorageBase</code> 把平台相关部分收敛成七个钩子，其余（KV / 表查询 / 事务编排 / 失败语义）由基类提供：</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>钩子</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>_create_loop_resource()</code></td>
+<td>建当前事件循环的连接池</td>
+</tr>
+<tr>
+<td><code>_destroy_loop_resource(resource)</code></td>
+<td>关池</td>
+</tr>
+<tr>
+<td><code>_acquire_resource_conn(resource)</code></td>
+<td>从池取连接</td>
+</tr>
+<tr>
+<td><code>_release_resource_conn(resource, conn)</code></td>
+<td>还连接</td>
+</tr>
+<tr>
+<td><code>_open_txn_conn()</code></td>
+<td>开事务专用连接</td>
+</tr>
+<tr>
+<td><code>_close_txn_conn(conn)</code></td>
+<td>关事务连接</td>
+</tr>
+<tr>
+<td><code>_exec_query_on(kind, sql, params, conn)</code></td>
+<td>语句执行漏斗，按 kind 分派读 / 写</td>
+</tr>
+</tbody></table></div>
+<p>配置在 <code>__init__</code> 内经 <code>self._load_backend_config()</code> 读取，得到 <code>ConfigClass</code> 实例。</p>
+<h2 id="能力声明">能力声明</h2>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>类属性</th>
+<th>默认</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>_SUPPORTS_THREAD_BRIDGE</code></td>
+<td><code>False</code></td>
+<td>真并发后端：sync-in-async 调用走有界线程池桥接</td>
+</tr>
+<tr>
+<td><code>_SUPPORTS_CONN_ROUTING</code></td>
+<td><code>False</code></td>
+<td>同步事务连接路由</td>
+</tr>
+</tbody></table></div>
+<h2 id="故障软降级">故障软降级</h2>
+<p>连接失败不阻塞、不崩溃框架：建池重试耗尽后进入冷却期，期间存储操作快速失败，冷却结束自动重连试探，并派发 <code>storage.unreachable</code> / <code>storage.recovered</code> 事件。连接参数变更需重启生效。这套语义由基类提供，驱动只负责如实抛出连接异常。</p>
+<h2 id="非-sql-后端">非 SQL 后端</h2>
+<p>Redis 一类 KV 后端继承 <code>BaseStorage</code> 实现异步 KV 接口后，可直接用 <code>KVQueryBuilder</code> 获得链式表查询能力（内存过滤，适合中小数据量）。</p>
+<h2 id="下一步">下一步</h2>
+<ul>
+<li>想按步骤把驱动跑起来 → <a href="/docs/developer-guide/drivers/getting-started.html">驱动开发入门</a></li>
+<li>驱动要发布、要过真机验证 → <a href="/docs/developer-guide/drivers/best-practices.html">驱动最佳实践</a></li>
+<li>想知道链式查询语法与异步 API 对照 → <a href="/docs/advanced/sql-builder.html">SQL 查询构建器</a></li>
+<li>连接失败语义与事件想查细节 → <a href="/docs/advanced/lifecycle.html">生命周期</a></li>
+</ul>
+
+            </article>
+            
+    <nav class="doc-pager">
+        <a class="doc-pager-prev" href="/docs/developer-guide/drivers/best-practices.html"><small>上一篇</small><br>存储驱动最佳实践</a>
+        <a class="doc-pager-next" href="/docs/developer-guide/drivers/getting-started.html"><small>下一篇</small><br>存储驱动开发入门</a>
+    </nav>
+        </main>
+    </div>
+
+    <footer class="ds-footer">
+        © 2026 ErisPulse Project · <a href="https://github.com/ErisPulse/ErisPulse" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </footer>
+</body>
+</html>
