@@ -257,6 +257,36 @@ async function loadDocInventory() {
 
 // ── 文档静态页模板 ──
 
+/** 实体 logo 映射：文档路径（去 .md）→ assets/img/entities 资产与名称。
+ *  适配器资产源 ErisPulse/ErisPulse Develop/v2 `.github/assets/adapter_logo/`，
+ *  dashboard.png 源 ErisPulse-Dashboard `static/res/favicon.png`，
+ *  app.png 源 ErisPulse-App `mipmap-xxxhdpi/ic_launcher.png`。
+ *  无资产的实体不注入 logo。 */
+const ENTITY_LOGOS = {
+    'platform-guide/discord': { file: 'discord.svg', name: 'Discord' },
+    'platform-guide/email': { file: 'email.svg', name: 'Email' },
+    'platform-guide/kook': { file: 'kook.svg', name: 'KOOK' },
+    'platform-guide/matrix': { file: 'matrix.svg', name: 'Matrix' },
+    'platform-guide/onebot11': { file: 'onebot.png', name: 'OneBot 11' },
+    'platform-guide/onebot12': { file: 'onebot.png', name: 'OneBot 12' },
+    'platform-guide/qqbot': { file: 'qqbot.svg', name: 'QQ' },
+    'platform-guide/telegram': { file: 'telegram.svg', name: 'Telegram' },
+    'platform-guide/terminal': { file: 'terminal.svg', name: 'Terminal' },
+    'platform-guide/webhook': { file: 'webhook.svg', name: 'Webhook' },
+    'platform-guide/wechatmp': { file: 'wechatmp.svg', name: 'WeChat' },
+    'platform-guide/yunhu': { file: 'yunhu.png', name: 'Yunhu' },
+    'platform-guide/yunhu_user': { file: 'yunhu.png', name: 'Yunhu' },
+    'ecosystem/dashboard': { file: 'dashboard.png', name: 'Dashboard' },
+    'ecosystem/app': { file: 'app.png', name: 'ErisPulse App' },
+};
+
+/** 实体页页首 logo（语言中立，五语产物同注入）；非实体页返回空串 */
+function entityLogoHtml(docPath) {
+    const entity = ENTITY_LOGOS[docPath.replace(/\.md$/, '')];
+    if (!entity) return '';
+    return `<img class="doc-entity-logo" src="/assets/img/entities/${entity.file}" alt="${escapeHtml(entity.name)}" width="56" height="56" />`;
+}
+
 /** 静态页界面文案（按语言） */
 const STATIC_LABELS = {
     'zh-CN': { docs: '文档中心', toc: '本页章节', prev: '上一篇', next: '下一篇', interactive: '在交互式文档中心打开', mirror: '本文为静态镜像，内容以交互版为准' },
@@ -419,6 +449,7 @@ function docPageHtml({ lang, docPath, title, category, group, html, description,
                 <span>${escapeHtml(labels.mirror)}</span>
                 <a href="${interactive}">${escapeHtml(labels.interactive)} →</a>
             </div>
+            ${entityLogoHtml(docPath)}
             <article class="markdown-content" id="docs-content">
                 ${html}
             </article>
