@@ -328,10 +328,32 @@ register_event_mixin<span class="token punctuation">(</span><span class="token s
 <p>获取机器人用户ID</p>
 <p><strong>返回值</strong>: 机器人用户ID</p>
 <hr>
+<h5 id="get_self_bot_id---str"><code>get_self_bot_id() -&gt; str</code></h5>
+<p>获取入站 Bot 标识（作用域 / 身份 / 记录口径）</p>
+<p>优先返回 <code>self.user_id</code>（平台 Bot 用户 ID，OneBot12 基线），
+<code>self.account_id</code> 仅在 <code>user_id</code> 缺失时回退（动态账户尚未取得
+平台 ID 前的账户名代位）。作用域绑定、身份准入、命令治理键、会话
+检查点与记录归因统一使用本口径，与管理面按 Bot 用户 ID 写入的绑定
+键一致。</p>
+<p>口径边界：入站判定用本方法；出站账户绑定（<code>Using</code> / <code>Api</code> /
+<code>get_file</code>）用 :meth:<code>get_self_account_id</code>（account_id 优先）。</p>
+<p><strong>返回值</strong>: 入站 Bot 标识</p>
+<p><strong>示例</strong>:</p>
+<pre><code class="language-python">event <span class="token operator">=</span> Event<span class="token punctuation">(</span><span class="token punctuation">{</span><span class="token string">"self"</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">"user_id"</span><span class="token punctuation">:</span> <span class="token string">"10001"</span><span class="token punctuation">,</span> <span class="token string">"account_id"</span><span class="token punctuation">:</span> <span class="token string">"main"</span><span class="token punctuation">}</span><span class="token punctuation">}</span><span class="token punctuation">)</span>
+event<span class="token punctuation">.</span>get_self_bot_id<span class="token punctuation">(</span><span class="token punctuation">)</span>
+<span class="token string">'10001'</span>
+event<span class="token punctuation">.</span>get_self_account_id<span class="token punctuation">(</span><span class="token punctuation">)</span>
+<span class="token string">'main'</span>
+</code></pre>
+<hr>
 <h5 id="get_self_account_id---str"><code>get_self_account_id() -&gt; str</code></h5>
-<p>获取机器人账户标识（多Bot模式）</p>
+<p>获取机器人账户标识（多Bot模式，出站路由口径）</p>
 <p>优先返回 account_id（ErisPulse 扩展，动态账户未获取 user_id 前的
-账户名代位），若不存在则回退到 user_id（OneBot12 基线标准）</p>
+账户名代位），若不存在则回退到 user_id（OneBot12 基线标准）。
+出站账户绑定（<code>Using</code> / <code>Api</code> / <code>get_file</code> /
+<code>current_event_account</code>）据此解析账户。</p>
+<p>口径边界：出站路由用本方法；入站判定（作用域 / 身份 / 自消息忽略 /
+记录）用 :meth:<code>get_self_bot_id</code>（user_id 优先）。</p>
 <p><strong>返回值</strong>: 机器人账户标识</p>
 <hr>
 <h5 id="get_self_info---dictstr-any"><code>get_self_info() -&gt; dict[str, Any]</code></h5>

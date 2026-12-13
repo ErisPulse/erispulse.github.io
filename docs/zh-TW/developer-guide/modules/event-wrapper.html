@@ -66,7 +66,7 @@
 <div class="markdown-alert markdown-alert-note">
 <p><i aria-label="Note" role="img" class="fas fa-circle-info markdown-alert-icon"></i><strong>L1 核心必讀</strong>——首頁「閱讀路徑」中的五篇核心文件之一，模組開發必備。</p>
 </div>
-<p>處理器中的 <code>event</code> 參數之所以能直接 <code>.get_text()</code> / <code>.reply()</code> / <code>.wait_reply()</code>，靠的就是 Event 包裝類。本篇是它的完整方法清單——寫事件處理器時按需查閱，方法簽名與行為都以這裡為準。</p>
+<p>處理器裡的 <code>event</code> 參數之所以能直接 <code>.get_text()</code> / <code>.reply()</code> / <code>.wait_reply()</code>，靠的就是 Event 包裝類。本篇是它的完整方法清單——寫事件處理器時按需查閱，方法簽名與行為都以這裡為準。</p>
 <h2 id="為-event-參數添加類型註解">為 event 參數添加類型註解</h2>
 <p>事件處理器的 <code>event</code> 參數是 <strong>Event 包裝類</strong>（dict 子類）。<strong>強烈建議</strong>為它添加 <code>Event</code> 類型註解（執行時無註解也能跑，註解服務於 IDE 自動補全與靜態檢查）：</p>
 <pre><code class="language-python"><span class="token keyword">from</span> ErisPulse<span class="token punctuation">.</span>Core<span class="token punctuation">.</span>Event <span class="token keyword">import</span> Event
@@ -82,7 +82,7 @@
 </blockquote>
 <h2 id="核心特性">核心特性</h2>
 <ul>
-<li><strong>完全兼容字典</strong>：Event 繼承自 dict</li>
+<li><strong>完全相容字典</strong>：Event 繼承自 dict</li>
 <li><strong>便捷方法</strong>：提供大量便捷方法</li>
 <li><strong>點式存取</strong>：支援使用點號存取事件欄位</li>
 <li><strong>向後相容</strong>：所有方法都是可選的</li>
@@ -147,7 +147,7 @@
 <div class="markdown-alert markdown-alert-note">
 <p><i aria-label="Note" role="img" class="fas fa-circle-info markdown-alert-icon"></i>本節能力需要 ErisPulse **2.8.0+**。</p>
 </div>
-<pre><code class="language-python"><span class="token comment"># 會話定時提醒：5 分鐘無回覆則提醒，用戶回覆後自動取消</span>
+<pre><code class="language-python"><span class="token comment"># 會話定時提醒：5 分鐘無回覆則提醒，使用者回覆後自動取消</span>
 reminder <span class="token operator">=</span> event<span class="token punctuation">.</span>remind<span class="token punctuation">(</span><span class="token number">300</span><span class="token punctuation">,</span> <span class="token string">"還在嗎？不想聊了回覆「退出」"</span><span class="token punctuation">)</span>
 reminder<span class="token punctuation">.</span>cancel<span class="token punctuation">(</span><span class="token punctuation">)</span>  <span class="token comment"># 也可手動取消</span>
 
@@ -205,7 +205,8 @@ messages <span class="token operator">=</span> <span class="token keyword">await
 <ul>
 <li><code>get_self_platform()</code> - 獲取機器人平台名稱</li>
 <li><code>get_self_user_id()</code> - 獲取機器人用戶ID</li>
-<li><code>get_self_account_id()</code> - 獲取機器人帳號ID（多Bot模式）</li>
+<li><code>get_self_bot_id()</code> - 獲入站 Bot 標識（作用域 / 身份 / 記錄口徑：<code>self.user_id</code> 优先，缺失時回退 <code>self.account_id</code>）</li>
+<li><code>get_self_account_id()</code> - 獲取機器人帳戶ID（出站路由口徑：<code>self.account_id</code> 优先，<code>get_file</code> / <code>Using</code> 等出站調用据此綁定帳戶）</li>
 <li><code>get_self_info()</code> - 獲取機器人完整資訊字典</li>
 </ul>
 <h4 id="會話標識">會話標識</h4>
@@ -232,7 +233,7 @@ messages <span class="token operator">=</span> <span class="token keyword">await
 <li><code>get_group_id()</code> - 獲取群組ID（群聊消息）</li>
 <li><code>get_channel_id()</code> - 獲取頻道ID（頻道消息）</li>
 <li><code>get_guild_id()</code> - 獲取伺服器ID（伺服器消息）</li>
-<li><code>get_thread_id()</code> - 獵取話題/子頻道ID（話題消息）</li>
+<li><code>get_thread_id()</code> - 獲取話題/子頻道ID（話題消息）</li>
 </ul>
 <h4 id="消息相關">@消息相關</h4>
 <ul>
@@ -284,7 +285,7 @@ messages <span class="token operator">=</span> <span class="token keyword">await
     <span class="token keyword">else</span><span class="token punctuation">:</span>
         result <span class="token operator">=</span> <span class="token keyword">await</span> event<span class="token punctuation">.</span>reject<span class="token punctuation">(</span><span class="token punctuation">)</span>     <span class="token comment"># 拒絕</span>
     <span class="token keyword">if</span> result<span class="token punctuation">.</span>get<span class="token punctuation">(</span><span class="token string">"status"</span><span class="token punctuation">)</span> <span class="token operator">!=</span> <span class="token string">"ok"</span><span class="token punctuation">:</span>
-        <span class="token comment"># 標準回應格式，失敗時 message 說明原因（如 34001 請求已過期）</span>
+        <span class="token comment"># 標準響應格式，失敗時 message 說明原因（如 34001 請求已過期）</span>
         <span class="token keyword">pass</span>
 
 <span class="token decorator annotation punctuation">@request<span class="token punctuation">.</span>on_group_request</span><span class="token punctuation">(</span><span class="token punctuation">)</span>               <span class="token comment"># 群申請 / 群邀請</span>
@@ -292,7 +293,7 @@ messages <span class="token operator">=</span> <span class="token keyword">await
     <span class="token keyword">await</span> event<span class="token punctuation">.</span>approve<span class="token punctuation">(</span><span class="token punctuation">)</span>
 </code></pre>
 <blockquote>
-<p>審批動作經適配器 <code>Request</code> DSL 執行；回應值、錯誤碼與適配器實現要求見
+<p>審批動作經適配器 <code>Request</code> DSL 執行；返回值、錯誤碼與適配器實現要求見
 <a href="/docs/zh-TW/standards/request-action-spec.html">請求操作規範</a>。通用註冊器
 <code>request.on_request()</code>（不區分類型）同樣可用。</p>
 </blockquote>
@@ -316,7 +317,7 @@ messages <span class="token operator">=</span> <span class="token keyword">await
 <li><code>at_users</code>: @用戶列表，如 <code>["user1", "user2"]</code></li>
 <li><code>reply_to</code>: 手動指定回覆的消息 ID</li>
 <li><code>at_all</code>: 是否@全體成員</li>
-<li><code>**kwargs</code>: 預留參數（如 Mention 方法的 user_id）</li>
+<li><code>**kwargs</code>: 額外參數（如 Mention 方法的 user_id）</li>
 </ul>
 </li>
 <li><p><code>reply_ob12(message)</code> - 使用 OneBot12 消息段回覆</p>
@@ -340,30 +341,30 @@ target_id <span class="token operator">=</span> event<span class="token punctuat
 <span class="token keyword">await</span> adapter<span class="token punctuation">.</span>Send<span class="token punctuation">.</span>To<span class="token punctuation">(</span><span class="token string">"group"</span><span class="token punctuation">,</span> target_id<span class="token punctuation">)</span><span class="token punctuation">.</span>Text<span class="token punctuation">(</span>event<span class="token punctuation">.</span>get_text<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
 </code></pre>
 <blockquote>
-<p><strong>多帳號部署</strong>：處理事件的鏈路內發送<strong>無需顯式指定帳號</strong>——框架在事件分發入口把觸發事件的帳號標識注入呼叫上下文，<code>Send</code> / <code>Api</code> / <code>Request</code> 鏈路未顯式指定時自動綁定觸發事件的帳號（顯式 <code>Using()</code> 永遠優先；定時器等無事件上下文場景走預設帳號）。即上例轉發會從「收到這條事件的帳號」發出，無需額外程式碼。</p>
+<p><strong>多帳戶部署</strong>：處理事件的鏈路內發送<strong>無需顯式指定帳戶</strong>——框架在事件分發入口把觸發事件的帳戶標識注入呼叫上下文，<code>Send</code> / <code>Api</code> / <code>Request</code> 鏈路未顯式指定時自動綁定觸發事件的帳戶（顯式 <code>Using()</code> 永遠優先；定時器等無事件上下文場景走預設帳戶）。即上例轉發會從「收到這條事件的帳戶」發出，無需額外程式碼。</p>
 </blockquote>
-<h4 id="跨帳號重複受理">跨帳號重複受理</h4>
-<p>多帳號同群時，同一物理訊息可能經多個帳號各收到一遍。框架按 <code>ErisPulse.framework.cross_account_policy</code> 處理（預設 <code>off</code> 不關聯）：</p>
+<h4 id="跨帳戶重複受理">跨帳戶重複受理</h4>
+<p>多帳戶同群時，同一物理消息可能經多個帳戶各收到一遍。框架按 <code>ErisPulse.framework.cross_account_policy</code> 處理（預設 <code>off</code> 不關聯）：</p>
 <ul>
-<li><code>mark</code>：後續副本照常分發，但事件頂層注入 <code>multi_receipt</code> 字段（<code>{"event_id": 首個受理事件id, "self_id": 首個受理帳號}</code>）——模組讀取該字段自行裁決是否跳過回應</li>
+<li><code>mark</code>：後續副本照常分發，但事件頂層注入 <code>multi_receipt</code> 字段（<code>{"event_id": 首個受理事件id, "self_id": 首個受理帳戶}</code>）——模組讀取該字段自行裁決是否跳過回應</li>
 <li><code>drop</code>：副本在分發入口直接丟棄，模組無感</li>
-<li><strong>at 點名優待</strong>：mention 目標命中本帳號身份（<code>self.user_id</code> / <code>self.account_id</code>）的副本不參與關聯（不注入 <code>multi_receipt</code>、不被 <code>drop</code>）——被 @ 的帳號模組（<code>on_at_message</code> 驅動）始終能收到自己的事件</li>
-<li><strong>會話帳號綁定</strong>：<code>ErisPulse.framework.session_accounts</code> 可把會話精確綁定到唯一歸屬帳號（綁定會話僅歸屬帳號分發，其他帳號副本丟棄；獨立於策略生效，at 點名優待同樣保留）</li>
+<li><strong>at 點名優待</strong>：mention 目標命中本帳戶身份（<code>self.user_id</code> / <code>self.account_id</code>）的副本不參與關聯（不注入 <code>multi_receipt</code>、不被 <code>drop</code>）——被 @ 的帳戶模組（<code>on_at_message</code> 驅動）始終能收到自己的事件</li>
+<li><strong>會話帳戶綁定</strong>：<code>ErisPulse.framework.session_accounts</code> 可把會話精確綁定到唯一歸屬帳戶（綁定會話僅歸屬帳戶分發，其他帳戶副本丟棄；獨立於策略生效，at 點名優待同樣保留）</li>
 </ul>
 <blockquote>
 <p>配置格式、前綴鍵寫法與三層去重分工詳見<a href="/docs/zh-TW/developer-guide/adapters/core-concepts.html">適配器核心概念</a>與<a href="/docs/zh-TW/user-guide/configuration.html">配置文件說明</a>。</p>
 </blockquote>
 <h3 id="等待回覆功能">等待回覆功能</h3>
 <ul>
-<li><code>wait_reply(prompt=None, timeout=60.0, callback=None, validator=None, method="Text", pattern=None, regex=None)</code> - 等待用戶回覆<ul>
-<li><code>prompt</code>: 提示訊息，如果提供會發送給用戶</li>
+<li><code>wait_reply(prompt=None, timeout=60.0, callback=None, validator=None, method="Text", pattern=None, regex=None)</code> - 等待使用者回覆<ul>
+<li><code>prompt</code>: 提示訊息，如果提供會發送給使用者</li>
 <li><code>timeout</code>: 等待超時時間（秒），預設60秒</li>
 <li><code>callback</code>: 回調函數，當收到回覆時執行</li>
 <li><code>validator</code>: 驗證函數，用於驗證回覆是否有效</li>
 <li><code>method</code>: 發送提示訊息的方法，預設 "Text"</li>
 <li><code>pattern</code>: glob 通配符（<code>*</code> / <code>?</code> / <code>[seq]</code>），回覆文本必須匹配，不匹配則繼續等待</li>
 <li><code>regex</code>: 正則表達式，回覆文本必須匹配（<code>pattern</code> 與 <code>regex</code> 二選一），不匹配則繼續等待</li>
-<li>回傳用戶回覆的 Event 對象，超時回傳 None</li>
+<li>回傳使用者回覆的 Event 對象，超時回傳 None</li>
 </ul>
 </li>
 </ul>
@@ -377,7 +378,7 @@ target_id <span class="token operator">=</span> event<span class="token punctuat
 <li><code>hint</code>: 是否在提示末尾自動追加確認詞提示（如 "（是/否）"），預設 False</li>
 </ul>
 </li>
-<li><p><code>choose(prompt, options, timeout=60.0, method="Text", options_format="auto", merge_prompt=False, placeholder="{options}")</code> - 選擇選單</p>
+<li><p><code>choose(prompt, options, timeout=60.0, method="Text", options_format="auto", merge_prompt=False, placeholder="{options}")</code> - 選擇菜單</p>
 <ul>
 <li><code>options</code>: 選項文本列表</li>
 <li>回傳選項索引（0-based），超時回傳 <code>None</code></li>
@@ -393,25 +394,25 @@ target_id <span class="token operator">=</span> event<span class="token punctuat
 </li>
 <li><code>merge_prompt</code>: 是否強制合併為一條訊息發送，預設 False<ul>
 <li><code>False</code>（預設）：文字類方法自動合併；非文字方法先發 prompt 再發 Text 選項</li>
-<li><code>True</code>：無論什麼 method 都合併為一條訊息，用用戶指定的 method 發送</li>
+<li><code>True</code>：無論什麼 method 都合併為一條訊息，用使用者指定的 method 發送</li>
 </ul>
 </li>
-<li><code>placeholder</code>: 選項插入佔位符，預設 <code>{options}</code>；prompt 中出現該標記的位置替換為選項文本，設為空字串則始終追加到末尾</li>
+<li><code>placeholder</code>: 選項插入占位符，預設 <code>{options}</code>；prompt 中出現該標記的位置替換為選項文本，設為空字串則始終追加到末尾</li>
 </ul>
 </li>
 <li><p><code>collect(fields, timeout_per_field=60.0)</code> - 表單收集</p>
 <ul>
-<li><code>fields</code>: 字段列表，每項包含 <code>key</code>、<code>prompt</code>、可選 <code>validator</code>、可選 <code>method</code></li>
-<li>回傳 <code>{key: value}</code> 字典，任一字段超時回傳 <code>None</code></li>
+<li><code>fields</code>: 欄位列表，每項包含 <code>key</code>、<code>prompt</code>、可選 <code>validator</code>、可選 <code>method</code></li>
+<li>回傳 <code>{key: value}</code> 字典，任一欄位超時回傳 <code>None</code></li>
 <li>每個 field 支援 <code>method</code> 鍵指定發送方法，例如收集圖片時用 <code>{"key": "avatar", "prompt": "請發送頭像", "method": "Image"}</code></li>
-<li>每個 field 可選 <code>options</code> 鍵（列表），提供時該字段變為選擇題（自動調用 choose 逻辑）</li>
-<li>每個 field 可選 <code>options_format</code>、<code>merge_prompt</code>、<code>placeholder</code> 鍵，控制選項格式、訊息合併行為和佔位符</li>
+<li>每個 field 可選 <code>options</code> 鍵（列表），提供時該欄位變為選擇題（自動調用 choose 逻辑）</li>
+<li>每個 field 可選 <code>options_format</code>、<code>merge_prompt</code>、<code>placeholder</code> 鍵，控制選項格式、訊息合併行為和占位符</li>
 </ul>
 </li>
 <li><p><code>wait_for(event_type="message", condition=None, timeout=60.0)</code> - 等待任意事件</p>
 <ul>
 <li><code>condition</code>: 過濾函數，回傳 <code>True</code> 時匹配</li>
-<li>回傳匹配的 Event 對象，超時回傳 <code>None</code></li>
+<li>回傳匹配的 Event 對象，超時回傳 None</li>
 </ul>
 </li>
 <li><p><code>conversation(timeout=60.0)</code> - 創建多輪對話上下文</p>
@@ -424,11 +425,11 @@ target_id <span class="token operator">=</span> event<span class="token punctuat
 <h4 id="互動方法示例">互動方法示例</h4>
 <p><strong>confirm() - 確認對話：</strong></p>
 <pre><code class="language-python"><span class="token keyword">from</span> ErisPulse<span class="token punctuation">.</span>Core<span class="token punctuation">.</span>Event <span class="token keyword">import</span> Event
-<span class="token decorator annotation punctuation">@command</span><span class="token punctuation">(</span><span class="token string">"delete"</span><span class="token punctuation">,</span> <span class="token builtin">help</span><span class="token operator">=</span><span class="token string">"刪除數據"</span><span class="token punctuation">)</span>
+<span class="token decorator annotation punctuation">@command</span><span class="token punctuation">(</span><span class="token string">"delete"</span><span class="token punctuation">,</span> <span class="token builtin">help</span><span class="token operator">=</span><span class="token string">"刪除資料"</span><span class="token punctuation">)</span>
 <span class="token keyword">async</span> <span class="token keyword">def</span> <span class="token function">delete_handler</span><span class="token punctuation">(</span>event<span class="token punctuation">:</span> Event<span class="token punctuation">)</span><span class="token punctuation">:</span>
-    <span class="token keyword">if</span> <span class="token keyword">await</span> event<span class="token punctuation">.</span>confirm<span class="token punctuation">(</span><span class="token string">"確定要刪除所有數據嗎？"</span><span class="token punctuation">)</span><span class="token punctuation">:</span>
+    <span class="token keyword">if</span> <span class="token keyword">await</span> event<span class="token punctuation">.</span>confirm<span class="token punctuation">(</span><span class="token string">"確定要刪除所有資料嗎？"</span><span class="token punctuation">)</span><span class="token punctuation">:</span>
         sdk<span class="token punctuation">.</span>storage<span class="token punctuation">.</span>delete<span class="token punctuation">(</span><span class="token string">"all_data"</span><span class="token punctuation">)</span>
-        <span class="token keyword">await</span> event<span class="token punctuation">.</span>reply<span class="token punctuation">(</span><span class="token string">"數據已刪除"</span><span class="token punctuation">)</span>
+        <span class="token keyword">await</span> event<span class="token punctuation">.</span>reply<span class="token punctuation">(</span><span class="token string">"資料已刪除"</span><span class="token punctuation">)</span>
     <span class="token keyword">else</span><span class="token punctuation">:</span>
         <span class="token keyword">await</span> event<span class="token punctuation">.</span>reply<span class="token punctuation">(</span><span class="token string">"已取消"</span><span class="token punctuation">)</span>
 </code></pre>
@@ -438,7 +439,7 @@ target_id <span class="token operator">=</span> event<span class="token punctuat
     <span class="token keyword">await</span> event<span class="token punctuation">.</span>reply<span class="token punctuation">(</span><span class="token string">"已繼續"</span><span class="token punctuation">)</span>
 <span class="token comment"># 用戶看到：確定繼續？（是/否）</span>
 </code></pre>
-<p><strong>choose() - 選擇選單：</strong></p>
+<p><strong>choose() - 選擇菜單：</strong></p>
 <pre><code class="language-python"><span class="token keyword">from</span> ErisPulse<span class="token punctuation">.</span>Core<span class="token punctuation">.</span>Event <span class="token keyword">import</span> Event
 <span class="token decorator annotation punctuation">@command</span><span class="token punctuation">(</span><span class="token string">"color"</span><span class="token punctuation">,</span> <span class="token builtin">help</span><span class="token operator">=</span><span class="token string">"選擇顏色"</span><span class="token punctuation">)</span>
 <span class="token keyword">async</span> <span class="token keyword">def</span> <span class="token function">color_handler</span><span class="token punctuation">(</span>event<span class="token punctuation">:</span> Event<span class="token punctuation">)</span><span class="token punctuation">:</span>
@@ -477,14 +478,14 @@ choice <span class="token operator">=</span> <span class="token keyword">await</
 <span class="token comment"># &lt;h2&gt;請選擇&lt;/h2&gt;</span>
 <span class="token comment"># &lt;ol&gt;&lt;li&gt;1. 貓&lt;/li&gt;&lt;li&gt;2. 狗&lt;/li&gt;&lt;/ol&gt;</span>
 
-<span class="token comment"># 合併模式 + 佔位符</span>
+<span class="token comment"># 合併模式 + 占位符</span>
 choice <span class="token operator">=</span> <span class="token keyword">await</span> event<span class="token punctuation">.</span>choose<span class="token punctuation">(</span>
     <span class="token string">"## 請選擇\n{options}\n請回覆編號"</span><span class="token punctuation">,</span>
     <span class="token punctuation">[</span><span class="token string">"貓"</span><span class="token punctuation">,</span> <span class="token string">"狗"</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
     method<span class="token operator">=</span><span class="token string">"Markdown"</span><span class="token punctuation">,</span> merge_prompt<span class="token operator">=</span><span class="token boolean">True</span><span class="token punctuation">,</span>
 <span class="token punctuation">)</span>
 
-<span class="token comment"># 自訂佔位符</span>
+<span class="token comment"># 自訂占位符</span>
 choice <span class="token operator">=</span> <span class="token keyword">await</span> event<span class="token punctuation">.</span>choose<span class="token punctuation">(</span>
     <span class="token string">"請選擇: [choices]"</span><span class="token punctuation">,</span>
     <span class="token punctuation">[</span><span class="token string">"貓"</span><span class="token punctuation">,</span> <span class="token string">"狗"</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
@@ -530,15 +531,15 @@ segments <span class="token operator">=</span> MessageBuilder<span class="token 
 </ul>
 <h3 id="平台擴展方法">平台擴展方法</h3>
 <p>適配器可以為 Event 包裝類註冊平台專有方法。方法僅在對應平台的 Event 實例上可用，其他平台存取時拋出 <code>AttributeError</code>。</p>
-<p>平台方法透過 <code>Event.__getattribute__</code> 優先於內建方法生效，因此可以覆寫 <code>confirm</code>、<code>choose</code>、<code>collect</code>、<code>wait_reply</code> 等內建互動方法，提供平台特色實作（如按鈕、卡片等）。內建實作為 <code>_builtin_*</code> 函數導出供覆寫方調用。</p>
+<p>平台方法透過 <code>Event.__getattribute__</code> 优先於內建方法生效，因此可以覆寫 <code>confirm</code>、<code>choose</code>、<code>collect</code>、<code>wait_reply</code> 等內建互動方法，提供平台特色實現（如按鈕、卡片等）。內建實現作為 <code>_builtin_*</code> 函數導出供覆寫方調用。</p>
 <pre><code class="language-python"><span class="token comment"># 郵件事件 - 只有郵件方法</span>
 event <span class="token operator">=</span> Event<span class="token punctuation">(</span><span class="token punctuation">{</span><span class="token string">"platform"</span><span class="token punctuation">:</span> <span class="token string">"email"</span><span class="token punctuation">,</span> <span class="token string">"email_raw"</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">"subject"</span><span class="token punctuation">:</span> <span class="token string">"Hello"</span><span class="token punctuation">}</span><span class="token punctuation">}</span><span class="token punctuation">)</span>
-event<span class="token punctuation">.</span>get_subject<span class="token punctuation">(</span><span class="token punctuation">)</span>      <span class="token comment"># ✅ 回傳 "Hello"</span>
+event<span class="token punctuation">.</span>get_subject<span class="token punctuation">(</span><span class="token punctuation">)</span>      <span class="token comment"># ✅ 返回 "Hello"</span>
 event<span class="token punctuation">.</span>get_chat_type<span class="token punctuation">(</span><span class="token punctuation">)</span>    <span class="token comment"># ❌ AttributeError</span>
 
 <span class="token comment"># Telegram 事件 - 只有 Telegram 方法</span>
 event <span class="token operator">=</span> Event<span class="token punctuation">(</span><span class="token punctuation">{</span><span class="token string">"platform"</span><span class="token punctuation">:</span> <span class="token string">"telegram"</span><span class="token punctuation">,</span> <span class="token string">"telegram_raw"</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">"chat"</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">"type"</span><span class="token punctuation">:</span> <span class="token string">"private"</span><span class="token punctuation">}</span><span class="token punctuation">}</span><span class="token punctuation">}</span><span class="token punctuation">)</span>
-event<span class="token punctuation">.</span>get_chat_type<span class="token punctuation">(</span><span class="token punctuation">)</span>    <span class="token comment"># ✅ 回傳 "private"</span>
+event<span class="token punctuation">.</span>get_chat_type<span class="token punctuation">(</span><span class="token punctuation">)</span>    <span class="token comment"># ✅ 返回 "private"</span>
 event<span class="token punctuation">.</span>get_subject<span class="token punctuation">(</span><span class="token punctuation">)</span>      <span class="token comment"># ❌ AttributeError</span>
 
 <span class="token comment"># 內建方法始終可用</span>

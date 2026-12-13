@@ -113,6 +113,15 @@
 实现参数覆写由命令系统自持（<code>ErisPulse.event.command</code>），
 见 <a href="/docs/getting-started/event-handling.html">事件处理入门</a> 与 <a href="/docs/user-guide/configuration.html">配置指南</a>。</p>
 </blockquote>
+<blockquote>
+<p><strong>Bot 级键口径</strong>：<code>scope.bots</code> / <code>scope.identity.bots</code> 的键为平台 Bot 用户 ID
+（事件 <code>self.user_id</code>，缺失时回退 <code>self.account_id</code>）。事件里的 <code>self.account_id</code>
+（账户名）属出站账户路由口径（<code>Using</code> / <code>Api</code> / <code>get_file</code>），不用于入站 Bot 级绑定；
+运行时可经 <code>event.get_self_bot_id()</code> / <code>scope.bot_id_from_event(event)</code> 取绑定键，
+出站账户标识经 <code>event.get_self_account_id()</code> / <code>scope.account_id_from_event(event)</code> 取。
+历史按账户名写的 Bot 级绑定在主键未命中时回退命中（每平台每账户名告警一次提示迁移），
+迁移到用户 ID 后告警消失。</p>
+</blockquote>
 <p>{!--&lt; tips &gt;!--}</p>
 <ol>
 <li>通过 <code>from ErisPulse.Core import scope</code> 导入单例（<code>sdk.scope</code> 同对象）</li>
@@ -171,7 +180,7 @@
 <p><strong>例外</strong>：③ 出站维度<strong>不受</strong> <code>default_allow</code> 影响——它是独立的收紧开关，
 默认全允许，仅显式规则才限制（框架层 owner 为空的调用恒放行）。
 这样严格的全局模式不会意外掐断所有模块的消息回复。
-命令 ACL 有独立的 <code>ErisPulse.event.command.default_allow</code> 兜底，互不影响。</p>
+命令 ACL 有独立的 <code>ErisPulse.event.overrides.acl_default_allow</code> 兜底，互不影响。</p>
 </blockquote>
 <h2 id="配置文件">配置文件</h2>
 <pre><code class="language-toml"><span class="token punctuation">[</span><span class="token table class-name">ErisPulse.scope</span><span class="token punctuation">]</span>
@@ -442,7 +451,7 @@ scope<span class="token punctuation">[</span><span class="token string">"platfor
 <li>模块维度：会话级 &gt; Bot 级 &gt; 平台级，<strong>整体覆盖</strong>（子级 <code>merge = true</code> 时逐条目并集）。
 想"平台允许 Chat，Bot 再加 Music"，可在 Bot 级写 <code>merge = true</code>，或同时列出两者</li>
 <li>身份维度：用户 &gt; 会话 &gt; Bot &gt; 适配器，取<strong>最具体</strong>的已配置策略（可做例外放行）</li>
-<li>命令用户黑白名单：精确命令名优先于 glob 键（见 <code>event.command.acl</code>）</li>
+<li>命令用户黑白名单：精确命令名优先于 glob 键（见 <code>event.overrides.acl</code>）</li>
 </ul>
 <h3 id="2-模块命令没反应">2. 模块/命令没反应</h3>
 <p>先怀疑作用域而不是模块本身：</p>

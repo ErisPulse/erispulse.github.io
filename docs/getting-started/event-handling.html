@@ -430,15 +430,16 @@
 <span class="token keyword">async</span> <span class="token keyword">def</span> <span class="token function">panel_handler</span><span class="token punctuation">(</span>event<span class="token punctuation">)</span><span class="token punctuation">:</span>
     <span class="token keyword">await</span> event<span class="token punctuation">.</span>reply<span class="token punctuation">(</span><span class="token string">"欢迎来到管理面板"</span><span class="token punctuation">)</span>
 </code></pre>
-<p><strong>命令用户 ACL</strong>（<code>ErisPulse.event.command.acl</code>）：用户可为任意命令配置用户黑白名单，
+<p><strong>命令用户 ACL</strong>（<code>ErisPulse.event.overrides.acl</code>）：用户可为任意命令配置用户黑白名单，
 命令名支持精确与 glob 模式（如 <code>"roll*"</code>），拒绝时回复"权限不足"：</p>
 <pre><code class="language-toml"><span class="token comment"># config.toml —— 仅允许 123456 执行 restart；666 一律拒绝</span>
-<span class="token punctuation">[</span><span class="token table class-name">ErisPulse.event.command.acl.restart</span><span class="token punctuation">]</span>
+<span class="token punctuation">[</span><span class="token table class-name">ErisPulse.event.overrides.acl.restart</span><span class="token punctuation">]</span>
 <span class="token key property">allow</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"onebot11:123456"</span><span class="token punctuation">]</span>
 <span class="token key property">deny</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"onebot11:666"</span><span class="token punctuation">]</span>
 </code></pre>
+<p>写在 <code>event.command.acl</code> / <code>event.command.default_allow</code> 下不生效：命令装载时检测到这两个键会告警提示迁移到 <code>event.overrides.*</code>。</p>
 <p>判定顺序：<code>deny</code> 命中 → 拒绝；<code>allow</code> 非空且未命中 → 拒绝；未配置 ACL 时遵循
-<code>event.command.default_allow</code>（<code>false</code> = 严格模式，无 ACL 即拒；<code>true</code> 时交给开发者默认
+<code>event.overrides.acl_default_allow</code>（<code>false</code> = 严格模式，无 ACL 即拒；<code>true</code> 时交给开发者默认
 <code>master=True</code> / <code>permission</code>）。运行时 API（命令名支持 glob）：</p>
 <pre><code class="language-python"><span class="token keyword">from</span> ErisPulse<span class="token punctuation">.</span>Core<span class="token punctuation">.</span>Event <span class="token keyword">import</span> command
 
