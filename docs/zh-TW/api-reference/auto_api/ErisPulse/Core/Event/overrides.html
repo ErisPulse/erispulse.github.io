@@ -79,7 +79,7 @@ notice detail_types      + pattern / regex
 request detail_types     + pattern / regex
 message pattern / regex  文本触发条件
 command master 等参数    实现参数覆写 + acl 用户准入
-acl    allow / deny      命令用户黑白名单（command 专属，按命令名 glob）
+acl    allow / deny      命令用户黑白名单（命令名与用户标识支持统一匹配语法）
 ===== ================ ==================================</p>
 <p>配置树（<code>ErisPulse.event.overrides</code>）：</p>
 <pre><code class="language-toml"><span class="token comment"># message：覆写文本触发条件</span>
@@ -100,20 +100,25 @@ acl    allow / deny      命令用户黑白名单（command 专属，按命令�
 <span class="token key property">master</span> <span class="token punctuation">=</span> <span class="token boolean">true</span>
 <span class="token key property">aliases</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"rs"</span><span class="token punctuation">]</span>
 
-<span class="token comment"># acl（command 专属）：用户黑白名单（用户标识 "platform:uid"）</span>
+<span class="token comment"># acl（command 专属）：用户黑白名单（用户标识 "platform:uid"，条目支持精确 / glob / re: 正则）</span>
 <span class="token punctuation">[</span><span class="token table class-name">ErisPulse.event.overrides.acl."roll*"</span><span class="token punctuation">]</span>
 <span class="token key property">allow</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"onebot11:u_vip"</span><span class="token punctuation">]</span>
-<span class="token key property">deny</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"onebot11:u_bad"</span><span class="token punctuation">]</span>
+<span class="token key property">deny</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"onebot11:u_bad*"</span><span class="token punctuation">]</span>
 
 <span class="token comment"># ACL 兜底（false = 严格模式：无 ACL 即拒）</span>
 <span class="token key property">acl_default_allow</span> <span class="token punctuation">=</span> <span class="token boolean">true</span>
 </code></pre>
 <p>覆写语义：</p>
 <ul>
-<li><strong>pattern / regex</strong>（文本条件）：与代码内条件 AND；无文本的事件不受约束，直接放行</li>
-<li><strong>detail_types</strong>：detail_type 白名单，未命中即不触发；事件缺 detail_type 时放行</li>
-<li><strong>command 参数</strong>：与开发者声明深合并，本次覆写优先；覆写键 <code>master</code> 映射存储键 <code>must_master</code></li>
-<li><strong>acl</strong>：<code>deny</code> 命中 → 拒绝；<code>allow</code> 非空且未命中 → 拒绝；未配置遵循 <code>acl_default_allow</code></li>
+<li><p><strong>pattern / regex</strong>（文本条件）：与代码内条件 AND；无文本的事件不受约束，直接放行</p>
+</li>
+<li><p><strong>detail_types</strong>：detail_type 白名单，未命中即不触发；事件缺 detail_type 时放行</p>
+</li>
+<li><p><strong>command 参数</strong>：与开发者声明深合并，本次覆写优先；覆写键 <code>master</code> 映射存储键 <code>must_master</code></p>
+</li>
+<li><p><strong>acl</strong>：<code>deny</code> 命中 → 拒绝；<code>allow</code> 非空且未命中 → 拒绝；未配置遵循 <code>acl_default_allow</code></p>
+<p>（用户标识条目按下方统一匹配语法判定）</p>
+</li>
 </ul>
 <p>匹配条目统一语法（见 :mod:<code>ErisPulse.Core.text_match</code>）：
 <strong>精确名</strong> / <strong>glob</strong>（<code>*</code> / <code>?</code> / <code>[seq]</code>）/ <strong><code>re:</code> 正则</strong>，默认大小写不敏感。</p>
@@ -281,14 +286,15 @@ overrides<span class="token punctuation">.</span>command<span class="token punct
 <hr>
 <h3 id="class-_aclnamespace"><code>class _AclNamespace</code></h3>
 <p>acl 命名空间（command 扩展类型专属：命令用户黑白名单）</p>
-<p>按命令名组织（支持 glob / <code>re:</code> 正则，精确键优先），用户标识 <code>platform:uid</code>。</p>
+<p>按命令名组织（支持 glob / <code>re:</code> 正则，精确键优先）；用户标识
+<code>platform:uid</code> 条目支持精确 / glob / <code>re:</code> 正则（统一匹配语法）。</p>
 <h4 id="方法列表-3">方法列表</h4>
 <h5 id="setcommand_name-str-allow-str-liststr-none-none-deny-str-liststr-none-none-persist-bool-true---none"><code>set(command_name: str, *, allow: str | list[str] | None = None, deny: str | list[str] | None = None, persist: bool = True) -&gt; None</code></h5>
 <p>设置命令的用户黑白名单</p>
 <ul>
 <li><strong>command_name</strong>: 命令名（支持 glob / <code>re:</code> 正则）</li>
-<li><strong>allow</strong>: 白名单（非空时仅名单内用户可执行）</li>
-<li><strong>deny</strong>: 黑名单（deny 优先于 allow）</li>
+<li><strong>allow</strong>: 白名单（条目支持精确 / glob / <code>re:</code> 正则；非空时仅命中用户可执行）</li>
+<li><strong>deny</strong>: 黑名单（条目语法同 <code>allow</code>，deny 优先于 allow）</li>
 <li><strong>persist</strong>: 是否持久化到配置文件 (默认: True)</li>
 </ul>
 <p><strong>示例</strong>:</p>
@@ -322,7 +328,9 @@ overrides<span class="token punctuation">.</span>acl<span class="token punctuati
 <h5 id="is_allowedcommand_name-str-platform-str-user_id-str---bool"><code>is_allowed(command_name: str, platform: str, user_id: str) -&gt; bool</code></h5>
 <p>判断用户对命令是否被 ACL 允许（判定链）</p>
 <p><code>deny</code> 命中 → 拒绝；<code>allow</code> 非空且未命中 → 拒绝；
-未配置 ACL 遵循 <code>acl_default_allow</code>（false = 严格模式：无 ACL 即拒）。</p>
+未配置 ACL 遵循 <code>acl_default_allow</code>（false = 严格模式：无 ACL 即拒）。
+用户标识 <code>platform:uid</code> 按 :mod:<code>ErisPulse.Core.text_match</code> 统一语法
+与各条目匹配（纯字面精确 / glob / <code>re:</code> 正则，大小写不敏感）。</p>
 <ul>
 <li><strong>command_name</strong>: 命令主名</li>
 <li><strong>platform</strong>: 用户所属平台</li>

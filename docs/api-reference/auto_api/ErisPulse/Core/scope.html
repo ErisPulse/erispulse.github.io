@@ -195,6 +195,45 @@
 <h5 id="_apply_treetree-dict---none"><code>_apply_tree(tree: dict) -&gt; None</code></h5>
 <p><strong>内部方法</strong> 校验并应用配置树到内存（含格式校验）</p>
 <hr>
+<h5 id="_is_binding_leafvalue-markers-tuplestr---boolclassmethod"><code>_is_binding_leaf(value, markers: 'tuple[str, ...]') -&gt; bool</code>（classmethod）</h5>
+<p><strong>内部方法</strong> dict 含任一识别键即视为绑定叶子</p>
+<hr>
+<h5 id="_has_binding_childnode-dict-markers-tuplestr---boolclassmethod"><code>_has_binding_child(node: dict, markers: 'tuple[str, ...]') -&gt; bool</code>（classmethod）</h5>
+<p><strong>内部方法</strong> dict 的直接子值中是否存在绑定叶子</p>
+<hr>
+<h5 id="_flatten_binding_mapnode-dict-markers-tuplestr---tupledict-boolclassmethod"><code>_flatten_binding_map(node: dict, markers: 'tuple[str, ...]') -&gt; 'tuple[dict, bool]'</code>（classmethod）</h5>
+<p><strong>内部方法</strong>
+把一层 <code>{键: 绑定}</code> 映射中的旧式嵌套层级拍平为含点单键</p>
+<p>不含识别键的 dict 子值视为旧版点分路径按 "." 建树的中间层级：
+其下存在绑定叶子时，叶子键名以 "." 拼接到当前层。已存在的显式
+单键优先保留；不含任何绑定叶子的嵌套内容原样保留。</p>
+<ul>
+<li><strong>node</strong>: 单层键映射（平台节之下）</li>
+<li><strong>markers</strong>: 绑定叶子识别键</li>
+</ul>
+<p><strong>返回值</strong>: (拍平后的新映射, 是否存在改动)</p>
+<hr>
+<h5 id="_flatten_platform_mapbucket-markers-tuplestr---tupledict-boolclassmethod"><code>_flatten_platform_map(bucket, markers: 'tuple[str, ...]') -&gt; 'tuple[dict, bool]'</code>（classmethod）</h5>
+<p><strong>内部方法</strong>
+逐平台拍平 <code>{平台: {键: 绑定}}</code> 桶</p>
+<ul>
+<li><strong>bucket</strong>: 维度桶（非 dict 时原样返回）</li>
+<li><strong>markers</strong>: 绑定叶子识别键</li>
+</ul>
+<p><strong>返回值</strong>: (拍平后的新桶, 是否存在改动)</p>
+<hr>
+<h5 id="_migrate_dotted_nestingscope_config-dict---tupleliststr-dict-none"><code>_migrate_dotted_nesting(scope_config: dict) -&gt; 'tuple[list[str], dict] | None'</code></h5>
+<p><strong>内部方法</strong>
+拍平旧版点分路径嵌套绑定，返回待回写的配置树</p>
+<p>模块维度检测 platforms / bots / sessions 三个桶，身份维度检测
+adapters / bots / sessions / users 四个桶；仅当存在嵌套中间层级
+时迁移，已单键的配置不受影响（幂等）。持久化提交窗口内
+（persist=True 写入引发的热更新回读）跳过迁移。</p>
+<ul>
+<li><strong>scope_config</strong>: 本次加载的原始 scope 配置树</li>
+</ul>
+<p><strong>返回值</strong>: (发生迁移的配置节路径, 拍平后的完整 scope 树)；无迁移返回 None</p>
+<hr>
 <h5 id="_replay_runtime_overrides---none"><code>_replay_runtime_overrides() -&gt; None</code></h5>
 <p><strong>内部方法</strong> 按写入顺序把运行时覆盖层重放到重建后的配置树</p>
 <hr>
@@ -468,11 +507,24 @@ scope<span class="token punctuation">.</span>is_action_allowed<span class="token
 <h5 id="_logger_tracemessage-str---nonestaticmethod"><code>_logger_trace(message: str) -&gt; None</code>（staticmethod）</h5>
 <p><strong>内部方法</strong> 输出 TRACE 日志（logger 未就绪时静默）</p>
 <hr>
+<h5 id="_quote_segmentsegment-str---strstaticmethod"><code>_quote_segment(segment: str) -&gt; str</code>（staticmethod）</h5>
+<p><strong>内部方法</strong>
+按需把路径片段格式化为引号段</p>
+<p>仅当片段含 <code>.</code> / <code>"</code> / <code>\</code> 时加 <code>"..."</code> 引号，
+引号内的 <code>"</code> 与 <code>\</code> 以反斜杠转义；其余片段原样返回</p>
+<ul>
+<li><strong>segment</strong>: 路径片段原文（平台 / Bot / 会话 / 用户 ID 等）</li>
+</ul>
+<p><strong>返回值</strong>: 可安全嵌入点分路径的片段</p>
+<hr>
+<h5 id="_join_pathparts-liststr---strclassmethod"><code>_join_path(parts: 'list[str]') -&gt; str</code>（classmethod）</h5>
+<p><strong>内部方法</strong> 以 "." 连接路径片段（含特殊字符的片段按需加引号）</p>
+<hr>
 <h5 id="_module_pathplatform-str-bot_id-str-none-session_id-str-none---strclassmethod"><code>_module_path(platform: str, bot_id: str | None, session_id: str | None) -&gt; str</code>（classmethod）</h5>
-<p><strong>内部方法</strong> 模块维度路径（会话 &gt; Bot &gt; 平台）</p>
+<p><strong>内部方法</strong> 模块维度路径（会话 &gt; Bot &gt; 平台，含特殊字符的 ID 加引号）</p>
 <hr>
 <h5 id="_identity_pathplatform-str-bot_id-str-none-session_id-str-none-user_id-str-none---strclassmethod"><code>_identity_path(platform: str, bot_id: str | None, session_id: str | None, user_id: str | None) -&gt; str</code>（classmethod）</h5>
-<p><strong>内部方法</strong> 身份维度路径（用户 &gt; 会话 &gt; Bot &gt; 适配器）</p>
+<p><strong>内部方法</strong> 身份维度路径（用户 &gt; 会话 &gt; Bot &gt; 适配器，含特殊字符的 ID 加引号）</p>
 <hr>
 <h5 id="set_moduleplatform-str-bot_id-str-none-none-session_id-str-none-none-modules-liststr-none-none-blocked-liststr-none-none-merge-bool-false-persist-bool-true---none"><code>set_module(platform: str, bot_id: str | None = None, session_id: str | None = None, *, modules: list[str] | None = None, blocked: list[str] | None = None, merge: bool = False, persist: bool = True) -&gt; None</code></h5>
 <p>绑定模块作用域（① 模块维度）</p>
@@ -599,7 +651,17 @@ scope<span class="token punctuation">.</span>set_action<span class="token punctu
 <p><strong>返回值</strong>: 是否有内容被移除</p>
 <hr>
 <h5 id="_split_pathpath-str---liststrstaticmethod"><code>_split_path(path: str) -&gt; list[str]</code>（staticmethod）</h5>
-<p><strong>内部方法</strong> 点分路径切分为段（过滤空段）</p>
+<p><strong>内部方法</strong>
+点分路径切分为段（过滤空段）</p>
+<p>支持 <code>"..."</code> 引号段：引号内的 <code>.</code> 不作为分隔符，
+段内 <code>\"</code> 与 <code>\\</code> 为转义序列；引号未闭合时抛出 ValueError</p>
+<ul>
+<li><strong>path</strong>: 点分路径</li>
+</ul>
+<p><strong>返回值</strong>: 路径段列表</p>
+<hr>
+<h5 id="_node_at_partsparts-liststr"><code>_node_at_parts(parts: list[str])</code></h5>
+<p><strong>内部方法</strong> 按已切分的路径段取节点（不存在返回 None）</p>
 <hr>
 <h5 id="_node_atpath-str"><code>_node_at(path: str)</code></h5>
 <p><strong>内部方法</strong> 按点分路径取节点（不存在返回 None）</p>

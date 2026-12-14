@@ -1423,16 +1423,14 @@ sdk<span class="token punctuation">.</span>config<span class="token punctuation"
 以及字典式兜底 <code>get()</code> / <code>set()</code> / <code>delete()</code>）詳見<a href="/docs/zh-TW/advanced/scope.html">作用域（scope）</a>。</p>
 </blockquote>
 <h2 id="統一事件覆寫配置eventoverrides">統一事件覆寫配置（event.overrides）</h2>
-<p>統一覆寫系統：按<strong>事件類型</strong>覆寫任意模組處理器的行為，不改模組代碼。
-OneBot12 標準類型（meta / message / notice / request）與擴展類型（command）
-各自擁有專屬的可覆寫參數：</p>
+<p>統一覆寫系統：按<strong>事件類型</strong>覆寫任意模組處理器的行為，無需修改模組程式碼。<br>OneBot12 標準類型（meta / message / notice / request）與擴展類型（command）<br>各自擁有專屬的可覆寫參數：</p>
 <pre><code class="language-toml"><span class="token punctuation">[</span><span class="token table class-name">ErisPulse.event.overrides</span><span class="token punctuation">]</span>
 
-<span class="token comment"># message：文字觸發條件（與程式碼內條件 AND）</span>
+<span class="token comment"># message：文本觸發條件（與程式碼內條件 AND）</span>
 <span class="token punctuation">[</span><span class="token table class-name">ErisPulse.event.overrides.message.ChatModule</span><span class="token punctuation">]</span>
 <span class="token key property">pattern</span> <span class="token punctuation">=</span> <span class="token string">"閒聊*"</span>
 
-<span class="token comment"># notice / request / meta：detail_type 白名單（條目支援精確 / glob / re: 正則）</span>
+<span class="token comment"># notice / request / meta：detail_type 白名單（項目支援精確 / glob / re: 正則）</span>
 <span class="token punctuation">[</span><span class="token table class-name">ErisPulse.event.overrides.notice.MyModule</span><span class="token punctuation">]</span>
 <span class="token key property">detail_types</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"group_increase"</span><span class="token punctuation">]</span>
 
@@ -1442,9 +1440,9 @@ OneBot12 標準類型（meta / message / notice / request）與擴展類型（co
 <span class="token key property">hidden</span> <span class="token punctuation">=</span> <span class="token boolean">true</span>               <span class="token comment"># 幫助列表中隱藏</span>
 <span class="token key property">aliases</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"rs"</span><span class="token punctuation">]</span>            <span class="token comment"># 生效別名</span>
 
-<span class="token comment"># acl（command 專屬）：命令使用者黑白名單（命令名支援 glob / re: 正則，精確鍵优先）</span>
+<span class="token comment"># acl（command 專屬）：命令使用者黑白名單（命令名與使用者標識項目均支援精確 / glob / re: 正則）</span>
 <span class="token punctuation">[</span><span class="token table class-name">ErisPulse.event.overrides.acl."roll*"</span><span class="token punctuation">]</span>
-<span class="token key property">allow</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"onebot11:u_vip"</span><span class="token punctuation">]</span>  <span class="token comment"># 用戶標識 "platform:user_id"</span>
+<span class="token key property">allow</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"onebot11:u_vip*"</span><span class="token punctuation">]</span>  <span class="token comment"># 使用者標識 "platform:user_id"，glob 如 onebot11:u_vip*</span>
 <span class="token key property">deny</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span><span class="token string">"onebot11:u_bad"</span><span class="token punctuation">]</span>
 
 <span class="token comment"># ACL 兜底：未配置 ACL 的命令放行（true）/ 嚴格拒絕（false）</span>
@@ -1486,7 +1484,7 @@ OneBot12 標準類型（meta / message / notice / request）與擴展類型（co
 <tr>
 <td><code>event.overrides.acl.&lt;命令名&gt;</code></td>
 <td>table</td>
-<td>用戶黑白名單：<code>{allow=[...], deny=[...]}</code></td>
+<td>使用者黑白名單：<code>{allow=[...], deny=[...]}</code>（使用者標識項目支援精確 / glob / <code>re:</code> 正則）</td>
 </tr>
 <tr>
 <td><code>event.overrides.acl_default_allow</code></td>
@@ -1495,10 +1493,7 @@ OneBot12 標準類型（meta / message / notice / request）與擴展類型（co
 </tr>
 </tbody></table></div>
 <blockquote>
-<p>運行時 API（<code>from ErisPulse.Core.Event import overrides</code> 後按類型子命名空間調用
-<code>overrides.message.set()</code> / <code>overrides.command.set()</code> / <code>overrides.acl.set()</code> 等，
-或經 <code>sdk.Event.overrides</code> 訪問）
-見 <a href="/docs/zh-TW/getting-started/event-handling.html#%E4%BA%8B%E4%BB%B6%E8%A6%86%E5%AF%AB%E4%B8%8D%E6%94%B9%E6%A8%A1%E7%B5%84%E4%BB%A3%E7%A2%BC%E8%A6%86%E5%AF%AB%E4%BB%BB%E6%84%8F%E4%BA%8B%E4%BB%B6%E9%A1%9E%E5%9E%8B%E7%9A%84%E8%A1%8C%E4%B8%BA">事件處理入門 · 事件覆寫</a>。</p>
+<p>運行時 API（<code>from ErisPulse.Core.Event import overrides</code> 後按類型子命名空間呼叫<br><code>overrides.message.set()</code> / <code>overrides.command.set()</code> / <code>overrides.acl.set()</code> 等，<br>或經 <code>sdk.Event.overrides</code> 訪問）<br>請參閱 <a href="/docs/zh-TW/getting-started/event-handling.html#%E4%BA%8B%E4%BB%B6%E8%A6%86%E5%AF%AB%E4%B8%8D%E6%94%B9%E6%A8%A1%E7%B5%84%E4%BB%A3%E7%A2%BC%E8%A6%86%E5%AF%AB%E4%BB%BB%E6%84%8F%E4%BA%8B%E4%BB%B6%E9%A1%9E%E5%9E%8B%E7%9A%84%E8%A1%8C%E7%82%BA">事件處理入門 · 事件覆寫</a>。</p>
 </blockquote>
 <h2 id="下一步">下一步</h2>
 <ul>
