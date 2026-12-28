@@ -462,9 +462,35 @@ ws<span class="token punctuation">.</span><span class="token builtin">id</span> 
     <span class="token keyword">await</span> ws<span class="token punctuation">.</span>send_text<span class="token punctuation">(</span><span class="token string-interpolation"><span class="token string">f"Echo: </span><span class="token interpolation"><span class="token punctuation">{</span>text<span class="token punctuation">}</span></span><span class="token string">"</span></span><span class="token punctuation">)</span>
 </code></pre>
 <hr>
+<h5 id="async-_open_streammethod-str-url-str-params-dictstr-str-none-none-headers-dictstr-str-none-none-timeout-float-none-none-kwargs-any---asynciteratorany"><code>async _open_stream(method: str, url: str, *, params: dict[str, str] | None = None, headers: dict[str, str] | None = None, timeout: float | None = None, **kwargs: Any) -&gt; AsyncIterator[Any]</code></h5>
+<p><strong>内部方法</strong> 建立流式 HTTP 响应并产出字节块迭代传输对象</p>
+<hr>
 <h5 id="async-_open_sse_transporturl-str-params-dictstr-str-none-none-headers-dictstr-str-none-none-timeout-float-none-none-kwargs-any---asynciteratorany"><code>async _open_sse_transport(url: str, *, params: dict[str, str] | None = None, headers: dict[str, str] | None = None, timeout: float | None = None, **kwargs: Any) -&gt; AsyncIterator[Any]</code></h5>
 <p><strong>内部方法</strong>
 建立 SSE 流式 HTTP 传输并产出适配后的传输对象</p>
+<hr>
+<h5 id="async-streammethod-str-url-str-params-dictstr-str-none-none-headers-dictstr-str-none-none-timeout-float-none-none-kwargs-any---asynciteratorany"><code>async stream(method: str, url: str, *, params: dict[str, str] | None = None, headers: dict[str, str] | None = None, timeout: float | None = None, **kwargs: Any) -&gt; AsyncIterator[Any]</code></h5>
+<p>建立流式 HTTP 响应（按块读取，不在内存中预读完整响应体）</p>
+<p>返回异步上下文管理器，退出上下文时关闭底层连接。产出的响应对象提供
+<code>status</code> / <code>reason</code> / <code>headers</code> 与 <code>iter_bytes()</code> 异步迭代器，
+便于下载大文件时边读边做大小限制 / 流式落盘。</p>
+<ul>
+<li><strong>method</strong>: str HTTP 方法（GET / POST 等）</li>
+<li><strong>url</strong> (<code>str</code>): 请求 URL</li>
+<li><strong>params</strong> (<code>dict[str, str] | None</code>): 查询参数（可选）</li>
+<li><strong>headers</strong> (<code>dict[str, str] | None</code>): 额外请求头（可选）</li>
+<li><strong>timeout</strong> (<code>float | None</code>): 本次请求超时秒数（可选）</li>
+<li><strong>kwargs</strong>: 传递给底层流式请求的额外参数</li>
+</ul>
+<p><strong>返回值</strong>: 异步上下文管理器，产出流式响应对象</p>
+<p><strong>异常</strong>: <code>ClientConnectionError</code> - 连接失败</p>
+<p><strong>异常</strong>: <code>ClientTimeoutError</code> - 请求超时</p>
+<p><strong>异常</strong>: <code>ClientError</code> - 其他客户端错误</p>
+<p><strong>示例</strong>:</p>
+<pre><code class="language-python"><span class="token keyword">async</span> <span class="token keyword">with</span> sdk<span class="token punctuation">.</span>client<span class="token punctuation">.</span>stream<span class="token punctuation">(</span><span class="token string">"GET"</span><span class="token punctuation">,</span> <span class="token string">"https://example.com/big.bin"</span><span class="token punctuation">)</span> <span class="token keyword">as</span> resp<span class="token punctuation">:</span>
+    <span class="token keyword">async</span> <span class="token keyword">for</span> chunk <span class="token keyword">in</span> resp<span class="token punctuation">.</span>iter_bytes<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">:</span>
+        process<span class="token punctuation">(</span>chunk<span class="token punctuation">)</span>
+</code></pre>
 <hr>
 <h5 id="_translate_stream_exceptionexc-exception---clienterror"><code>_translate_stream_exception(exc: Exception) -&gt; ClientError</code></h5>
 <p><strong>内部方法</strong>

@@ -128,7 +128,7 @@ epsdk create adapter <span class="token parameter variable">-n</span> MyAdapter 
 <span class="token key property">version</span> <span class="token punctuation">=</span> <span class="token string">"1.0.0"</span>
 <span class="token key property">description</span> <span class="token punctuation">=</span> <span class="token string">"MyAdapter平台适配器"</span>
 <span class="token key property">readme</span> <span class="token punctuation">=</span> <span class="token string">"README.md"</span>
-<span class="token key property">requires-python</span> <span class="token punctuation">=</span> <span class="token string">"&gt;=3.10"</span>
+<span class="token key property">requires-python</span> <span class="token punctuation">=</span> <span class="token string">"&gt;=3.11"</span>
 <span class="token key property">license</span> <span class="token punctuation">=</span> <span class="token punctuation">{</span> <span class="token key property">file</span> <span class="token punctuation">=</span> <span class="token string">"LICENSE"</span> <span class="token punctuation">}</span>
 <span class="token key property">authors</span> <span class="token punctuation">=</span> <span class="token punctuation">[</span> <span class="token punctuation">{</span> <span class="token key property">name</span> <span class="token punctuation">=</span> <span class="token string">"yourname"</span><span class="token punctuation">,</span> <span class="token key property">email</span> <span class="token punctuation">=</span> <span class="token string">"your@mail.com"</span> <span class="token punctuation">}</span> <span class="token punctuation">]</span>
 
@@ -219,7 +219,7 @@ epsdk create adapter <span class="token parameter variable">-n</span> MyAdapter 
 <p>适配器应主动发送 meta 事件，让框架追踪 Bot 的在线状态。使用 <code>emit_meta()</code> 一行即可完成：</p>
 <pre><code class="language-python"><span class="token keyword">class</span> <span class="token class-name">MyAdapter</span><span class="token punctuation">(</span>BaseAdapter<span class="token punctuation">)</span><span class="token punctuation">:</span>
     <span class="token keyword">async</span> <span class="token keyword">def</span> <span class="token function">_ws_handler</span><span class="token punctuation">(</span>self<span class="token punctuation">,</span> websocket<span class="token punctuation">)</span><span class="token punctuation">:</span>
-        bot_id <span class="token operator">=</span> self<span class="token punctuation">.</span>_get_bot_id<span class="token punctuation">(</span><span class="token punctuation">)</span>
+        bot_id <span class="token operator">=</span> self<span class="token punctuation">.</span>platform  <span class="token comment"># 注册的平台名即机器人自身标识</span>
 
         <span class="token comment"># Bot 上线</span>
         <span class="token keyword">await</span> self<span class="token punctuation">.</span>emit_meta<span class="token punctuation">(</span><span class="token string">"connect"</span><span class="token punctuation">,</span> bot_id<span class="token punctuation">,</span> user_name<span class="token operator">=</span><span class="token string">"MyBot"</span><span class="token punctuation">)</span>
@@ -229,7 +229,7 @@ epsdk create adapter <span class="token parameter variable">-n</span> MyAdapter 
                 data <span class="token operator">=</span> <span class="token keyword">await</span> websocket<span class="token punctuation">.</span>receive_text<span class="token punctuation">(</span><span class="token punctuation">)</span>
                 event <span class="token operator">=</span> self<span class="token punctuation">.</span>convert<span class="token punctuation">(</span>data<span class="token punctuation">)</span>
                 <span class="token keyword">if</span> event<span class="token punctuation">:</span>
-                    <span class="token keyword">await</span> self<span class="token punctuation">.</span>adapter<span class="token punctuation">.</span>emit<span class="token punctuation">(</span>event<span class="token punctuation">)</span>
+                    <span class="token keyword">await</span> self<span class="token punctuation">.</span>emit_event<span class="token punctuation">(</span>event<span class="token punctuation">)</span>
         <span class="token keyword">except</span> WebSocketDisconnect<span class="token punctuation">:</span>
             <span class="token keyword">pass</span>
         <span class="token keyword">finally</span><span class="token punctuation">:</span>

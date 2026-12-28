@@ -306,6 +306,39 @@ users <span class="token operator">=</span> api<span class="token punctuation">.
 </ul>
 <p><strong>返回值</strong>: None 无返回值</p>
 <hr>
+<h5 id="_owner_for_namespacenamespace-str---str"><code>_owner_for_namespace(namespace: str) -&gt; str</code></h5>
+<p><strong>内部方法</strong>
+取命名空间对应的注册 owner</p>
+<p>注册期处于归属上下文时取该 owner（模块名 / 适配器平台名，可能与
+命名空间不同）；不在上下文时（如路由恢复）回查归属映射；均缺失时
+以命名空间自身为 owner。</p>
+<ul>
+<li><strong>namespace</strong> (<code>str</code>): 路由命名空间</li>
+</ul>
+<p><strong>返回值</strong> (<code>str</code>): 注册 owner</p>
+<hr>
+<h5 id="_bind_endpoint_ownerendpoint-callable-owner-str---callablestaticmethod"><code>_bind_endpoint_owner(endpoint: Callable, owner: str) -&gt; Callable</code>（staticmethod）</h5>
+<p><strong>内部方法</strong>
+让路由端点在注册 owner 的归属上下文内执行</p>
+<p>请求期没有加载上下文，端点内的 <code>current_owner</code> 为空：处理器派生的
+后台任务、登记资源与出站调用都会失去归属。绑定后端点在 <code>owner_scope</code>
+内执行；异步端点保持异步，同步端点保持同步（仍由 web 栈调度到线程池）。</p>
+<ul>
+<li><strong>endpoint</strong> (<code>Callable</code>): 已包装的路由端点</li>
+<li><strong>owner</strong> (<code>str</code>): 注册 owner</li>
+</ul>
+<p><strong>返回值</strong> (<code>Callable</code>): 带归属上下文的端点</p>
+<hr>
+<h5 id="_middleware_responseresult-any---any-nonestaticmethod"><code>_middleware_response(result: Any) -&gt; Any | None</code>（staticmethod）</h5>
+<p>将中间件返回的响应对象归一为当前 web 栈响应</p>
+<ul>
+<li><p><strong>result</strong> (<code>Any</code>): 中间件返回值：原生框架 Response 原样返回，</p>
+<pre><code>         自有 HttpResponse 转换后返回，其余类型返回 None
+</code></pre>
+</li>
+</ul>
+<p><strong>返回值</strong> (<code>Any | None</code>): 当前 web 栈响应；None 表示返回值不是响应对象</p>
+<hr>
 <h5 id="_to_fastapi_responseresponse-_httphttpresponse---anystaticmethod"><code>_to_fastapi_response(response: _http.HttpResponse) -&gt; Any</code>（staticmethod）</h5>
 <p>将 ErisPulse 自有响应对象转换为当前 web 栈（FastAPI）响应</p>
 <p>保留状态码、响应头与媒体类型；文件/流式响应透传对应载荷。</p>
@@ -356,15 +389,18 @@ dict/str 裸返回与原生框架 Response 原样透传（原生透传为逃生�
 <p><strong>返回值</strong> (<code>Callable</code>): 接收 WebSocketConnection 的协程包装</p>
 <p><strong>内部方法</strong></p>
 <hr>
-<h5 id="_make_sse_endpointhandler-callable-module_name-str-track-bool-true---callable"><code>_make_sse_endpoint(handler: Callable, module_name: str = '', track: bool = True) -&gt; Callable</code></h5>
+<h5 id="_make_sse_endpointhandler-callable-module_name-str-track-bool-true-owner-str-none-none---callable"><code>_make_sse_endpoint(handler: Callable, module_name: str = '', track: bool = True, owner: str | None = None) -&gt; Callable</code></h5>
 <p>根据处理器签名创建 SSE 端点包装器</p>
 <p>自动检测处理器是否需要 HttpRequest 参数。
 为处理器创建 SseEmitter 实例，通过回调桥接 SSE 协议到当前 web 栈流式响应。
-track=True 时连接自动登记进连接池（kind="sse"），断开时自动注销。</p>
+track=True 时连接自动登记进连接池（kind="sse"），断开时自动注销。
+处理器任务在注册 owner 的归属上下文内创建，连接归属同一 owner；
+响应流结束（客户端断开）时未结束的处理器任务被取消。</p>
 <ul>
 <li><strong>handler</strong> (<code>Callable</code>): 用户 SSE 处理函数</li>
 <li><strong>module_name</strong> (<code>str</code>): 注册路由的命名空间（连接归属，默认: ""）</li>
 <li><strong>track</strong> (<code>bool</code>): 是否将连接登记进连接池（默认: True）</li>
+<li><strong>owner</strong> (<code>str | None</code>): 注册 owner（缺省取命名空间）</li>
 </ul>
 <p><strong>返回值</strong> (<code>Callable</code>): 当前 web 栈兼容的 SSE 端点协程函数</p>
 <p><strong>内部方法</strong></p>
@@ -381,6 +417,7 @@ track=True 时连接自动登记进连接池（kind="sse"），断开时自动�
 <li><strong>kwargs</strong> (<code>API</code>): 文档参数（summary / description / tags / response_model / deprecated，其余键忽略）</li>
 </ul>
 <p><strong>返回值</strong>: None 无返回值</p>
+<p><strong>内部方法</strong></p>
 <hr>
 <h5 id="_register_sse_endpointfull_path-str-module_name-str-handler-callable-track-bool-true-kwargs-any---none"><code>_register_sse_endpoint(full_path: str, module_name: str, handler: Callable, track: bool = True, **kwargs: Any) -&gt; None</code></h5>
 <p>SSE 路由注册内部实现</p>
@@ -437,8 +474,8 @@ POST 等非 GET 请求仍然返回 JSON 格式的错误响应。
 <p><strong>返回值</strong> (<code>Callable</code>): 装饰器</p>
 <blockquote>
 <p><strong>提示</strong>
-前置中间件签名: (request) -&gt; request | Response
-后置中间件签名: (request, response) -&gt; response
+前置中间件签名: (request) -&gt; request | Response，返回 Response 即短路，后续中间件与处理器不再执行
+后置中间件签名: (request, response) -&gt; response | None，返回 Response 替换响应，返回 None 保持原响应
 根据函数参数数量自动判断是前置还是后置
 paths 参数为 glob 模式路径匹配，如 "/MyModule/*"，而非 (module_name, pattern)</p>
 </blockquote>
@@ -791,6 +828,7 @@ router<span class="token punctuation">.</span>register_home_entry<span class="to
 <li><strong>track</strong> (<code>bool</code>): 是否将连接自动登记进连接池（ErisPulse.connections）</li>
 </ul>
 <p><strong>返回值</strong>: Callable[[_NativeWebSocket], Awaitable[None]] WebSocket 端点协程函数</p>
+<p><strong>内部方法</strong></p>
 <hr>
 <h5 id="_register_ws_endpointfull_path-str-module_name-str-handler-callablewebsocketconnection-awaitableany-auth_handler-callablewebsocketconnection-awaitablebool-none-none-auto_accept-bool-default_ws_auto_accept-track-bool-true---none"><code>_register_ws_endpoint(full_path: str, module_name: str, handler: Callable[[WebSocketConnection], Awaitable[Any]], auth_handler: Callable[[WebSocketConnection], Awaitable[bool]] | None = None, auto_accept: bool = DEFAULT_WS_AUTO_ACCEPT, track: bool = True) -&gt; None</code></h5>
 <p>WebSocket 路由注册内部实现</p>
@@ -1251,6 +1289,12 @@ uvicorn 完成监听绑定，启动失败（端口被抢占、绑定异常）返
 <h5 id="async-stop---none"><code>async stop() -&gt; None</code></h5>
 <p>停止服务器并清理所有路由</p>
 <p><strong>返回值</strong>: None 无返回值</p>
+<hr>
+<h5 id="_reset_route_state---none"><code>_reset_route_state() -&gt; None</code></h5>
+<p><strong>内部方法</strong>
+回收路由注册表：限流清理任务、连接登记、路由 / 中间件 / 归属索引，并重建核心路由</p>
+<p>未启动监听（仅注册路由 / 嵌入式宿主自行挂载 app）时由 <code>sdk.uninit()</code>
+直接调用；app 从未创建时无已挂载路由，跳过重建。</p>
 <hr>
 <h5 id="_format_display_urlurl-str---str"><code>_format_display_url(url: str) -&gt; str</code></h5>
 <p>格式化URL显示</p>

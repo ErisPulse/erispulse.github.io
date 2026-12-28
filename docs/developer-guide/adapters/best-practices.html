@@ -102,7 +102,7 @@
 <p>框架提供 <code>emit_meta()</code> 方法，一行即可发送 meta 事件：</p>
 <pre><code class="language-python"><span class="token keyword">class</span> <span class="token class-name">MyAdapter</span><span class="token punctuation">(</span>BaseAdapter<span class="token punctuation">)</span><span class="token punctuation">:</span>
     <span class="token keyword">async</span> <span class="token keyword">def</span> <span class="token function">_ws_handler</span><span class="token punctuation">(</span>self<span class="token punctuation">,</span> websocket<span class="token punctuation">)</span><span class="token punctuation">:</span>
-        bot_id <span class="token operator">=</span> self<span class="token punctuation">.</span>_get_bot_id<span class="token punctuation">(</span><span class="token punctuation">)</span>
+        bot_id <span class="token operator">=</span> self<span class="token punctuation">.</span>platform  <span class="token comment"># 注册的平台名即机器人自身标识</span>
 
         <span class="token comment"># Bot 上线：一行发送 connect 事件</span>
         <span class="token keyword">await</span> self<span class="token punctuation">.</span>emit_meta<span class="token punctuation">(</span><span class="token string">"connect"</span><span class="token punctuation">,</span> bot_id<span class="token punctuation">,</span> user_name<span class="token operator">=</span><span class="token string">"MyBot"</span><span class="token punctuation">,</span> nickname<span class="token operator">=</span><span class="token string">"我的机器人"</span><span class="token punctuation">)</span>
@@ -112,7 +112,7 @@
                 data <span class="token operator">=</span> <span class="token keyword">await</span> websocket<span class="token punctuation">.</span>receive_text<span class="token punctuation">(</span><span class="token punctuation">)</span>
                 event <span class="token operator">=</span> self<span class="token punctuation">.</span>convert<span class="token punctuation">(</span>data<span class="token punctuation">)</span>
                 <span class="token keyword">if</span> event<span class="token punctuation">:</span>
-                    <span class="token keyword">await</span> self<span class="token punctuation">.</span>adapter<span class="token punctuation">.</span>emit<span class="token punctuation">(</span>event<span class="token punctuation">)</span>
+                    <span class="token keyword">await</span> self<span class="token punctuation">.</span>emit_event<span class="token punctuation">(</span>event<span class="token punctuation">)</span>
         <span class="token keyword">except</span> WebSocketDisconnect<span class="token punctuation">:</span>
             <span class="token keyword">pass</span>
         <span class="token keyword">finally</span><span class="token punctuation">:</span>
@@ -120,7 +120,7 @@
             <span class="token keyword">await</span> self<span class="token punctuation">.</span>emit_meta<span class="token punctuation">(</span><span class="token string">"disconnect"</span><span class="token punctuation">,</span> bot_id<span class="token punctuation">)</span>
 </code></pre>
 <p>也可手动构造标准 meta 事件（旧版方式仍然兼容）：</p>
-<pre><code class="language-python"><span class="token keyword">await</span> self<span class="token punctuation">.</span>adapter<span class="token punctuation">.</span>emit<span class="token punctuation">(</span><span class="token punctuation">{</span>
+<pre><code class="language-python"><span class="token keyword">await</span> self<span class="token punctuation">.</span>emit_event<span class="token punctuation">(</span><span class="token punctuation">{</span>
     <span class="token string">"id"</span><span class="token punctuation">:</span> <span class="token builtin">str</span><span class="token punctuation">(</span>uuid4<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     <span class="token string">"time"</span><span class="token punctuation">:</span> <span class="token builtin">int</span><span class="token punctuation">(</span>time<span class="token punctuation">.</span>time<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     <span class="token string">"type"</span><span class="token punctuation">:</span> <span class="token string">"meta"</span><span class="token punctuation">,</span>
@@ -164,7 +164,7 @@ onebot_event <span class="token operator">=</span> <span class="token punctuatio
     <span class="token punctuation">}</span><span class="token punctuation">,</span>
     <span class="token comment"># ... 其他字段</span>
 <span class="token punctuation">}</span>
-<span class="token keyword">await</span> self<span class="token punctuation">.</span>adapter<span class="token punctuation">.</span>emit<span class="token punctuation">(</span>onebot_event<span class="token punctuation">)</span>
+<span class="token keyword">await</span> self<span class="token punctuation">.</span>emit_event<span class="token punctuation">(</span>onebot_event<span class="token punctuation">)</span>
 <span class="token comment"># Bot "bot123" 已自动注册并更新活跃时间</span>
 </code></pre>
 <h3 id="5-bot-状态查询">5. Bot 状态查询</h3>

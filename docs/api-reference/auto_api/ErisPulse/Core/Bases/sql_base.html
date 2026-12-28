@@ -356,6 +356,9 @@ affected <span class="token operator">=</span> <span class="token keyword">await
 <h5 id="_is_ready---bool"><code>_is_ready() -&gt; bool</code></h5>
 <p><strong>内部方法</strong> 检查存储后端是否已初始化完成</p>
 <hr>
+<h5 id="_health_ok---bool"><code>_health_ok() -&gt; bool</code></h5>
+<p><strong>内部方法</strong> 存储可用性：已初始化完成且未处于建池失败冷却期（被动判定，不发起探测）</p>
+<hr>
 <h5 id="_finish_init---none"><code>_finish_init() -&gt; None</code></h5>
 <p><strong>内部方法</strong> 子类完成后调用：标记就绪并订阅配置热更新告警</p>
 <p>幂等（并发首次构造可能双重执行 <code>__init__</code> 主体——就绪标志与
@@ -442,6 +445,15 @@ affected <span class="token operator">=</span> <span class="token keyword">await
 <hr>
 <h5 id="async-_execute_querykind-str-sql-str-params-any-conn-any-none---any"><code>async _execute_query(kind: str, sql: str, params: Any, *, conn: Any = None) -&gt; Any</code></h5>
 <p><strong>内部方法</strong> 查询执行统一入口（连接路由 → 执行漏斗）</p>
+<ul>
+<li><strong>kind</strong>: "select" / "one" / "count" / "dml" / "dml_multi"</li>
+<li><strong>sql</strong>: 内部 <code>?</code> 占位符 SQL</li>
+<li><strong>params</strong>: 参数列表（dml_multi 为参数行列表）</li>
+<li><strong>conn</strong>: 事务连接；None 时按连接池路由取连接</li>
+</ul>
+<p><strong>返回值</strong>: select/one 返回 (行, 列名列表或None)；其余返回受影响行数</p>
+<p>每条业务语句计入 <code>storage.ops.total</code> 与 <code>storage.ops.&lt;kind&gt;</code> 指标，
+事务控制语句（BEGIN / COMMIT / ROLLBACK）不计。</p>
 <hr>
 <h5 id="async-_acquire_txn_conn---any"><code>async _acquire_txn_conn() -&gt; Any</code></h5>
 <p><strong>内部方法</strong> 获取事务专用连接</p>
@@ -524,16 +536,8 @@ affected <span class="token operator">=</span> <span class="token keyword">await
 </code></pre>
 <hr>
 <h5 id="async-adeletekey-str-conn-any-none---bool"><code>async adelete(key: str, *, conn: Any = None) -&gt; bool</code></h5>
-<p>if sql not in ("BEGIN", "COMMIT", "ROLLBACK"):  # 事务控制语句不计业务操作量
-        try:
-            from ...runtime.metrics import metrics</p>
-<pre><code>        metrics.inc("storage.ops.total")
-        metrics.inc(f"storage.ops.{kind}")
-    except Exception:
-        pass
-异步删除存储项
-
-支持嵌套键删除，如 "user.settings.theme" 会删除嵌套对象中的对应字段
+<p>异步删除存储项</p>
+<pre><code>支持嵌套键删除，如 "user.settings.theme" 会删除嵌套对象中的对应字段
 </code></pre>
 <ul>
 <li><strong>key</strong>: 存储项键名，支持嵌套路径</li>
@@ -677,6 +681,19 @@ affected <span class="token operator">=</span> <span class="token keyword">await
 <p><strong>示例</strong>:</p>
 <pre><code class="language-python"><span class="token keyword">if</span> <span class="token keyword">await</span> storage<span class="token punctuation">.</span>aHasTable<span class="token punctuation">(</span><span class="token string">"users"</span><span class="token punctuation">)</span><span class="token punctuation">:</span>
 </code></pre>
+<hr>
+<h5 id="async-_ensure_indextable-str-index-str-columns-str-liststr-unique-bool-false---bool"><code>async _ensure_index(table: str, index: str, columns: 'str | list[str]', *, unique: bool = False) -&gt; bool</code></h5>
+<p><strong>内部方法</strong> 幂等建索引：存在性预检后按方言生成并执行 DDL</p>
+<p>单列普通索引走 :meth:<code>SQLDialect.create_index_sql</code>；联合 / 唯一索引按
+方言引号拼接。标识符须为简单标识符（表名 / 索引名 / 列名）。</p>
+<ul>
+<li><strong>table</strong>: 表名（未引用）</li>
+<li><strong>index</strong>: 索引名（未引用）</li>
+<li><strong>columns</strong>: 单个列名或列名列表（未引用）</li>
+<li><strong>unique</strong>: 是否唯一索引</li>
+</ul>
+<p><strong>返回值</strong>: 是否新建了索引（已存在返回 False）</p>
+<p><strong>异常</strong>: <code>StorageOperationError</code> - 预检或 DDL 执行失败时</p>
 <hr>
 <h5 id="async-agettablecolumnstable_name-str---liststr"><code>async aGetTableColumns(table_name: str) -&gt; list[str]</code></h5>
 <p>异步列举表的现有列名（ORM 自动迁移用）</p>

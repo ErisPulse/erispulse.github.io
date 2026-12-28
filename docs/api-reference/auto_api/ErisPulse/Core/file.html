@@ -252,6 +252,22 @@ TTL 按最后访问时间惰性过期（<code>ttl_hours = 0</code> 永不过期�
 <p><strong>返回值</strong>: 本次清理移除的文件数</p>
 <p><strong>异常</strong>: <code>FileError</code> - 后端不可用</p>
 <hr>
+<h5 id="start_cleanup_schedulerinterval-float-none-none---bool"><code>start_cleanup_scheduler(interval: float | None = None) -&gt; bool</code></h5>
+<p>启动周期清理后台任务（需在运行中的事件循环内调用）</p>
+<p>间隔取自 <code>ErisPulse.file.cleanup_interval</code>（秒，0 禁用）或显式
+<code>interval</code> 参数；每轮重新读取配置，支持运行期调整间隔或在置 0 后
+于下一轮退出。已存在运行中的清理任务时不重复创建。</p>
+<ul>
+<li><strong>interval</strong>: 显式清理间隔（秒）；None 时读取配置</li>
+</ul>
+<p><strong>返回值</strong>: 是否成功启动新任务</p>
+<hr>
+<h5 id="async-stop_cleanup_scheduler---none"><code>async stop_cleanup_scheduler() -&gt; None</code></h5>
+<p>停止周期清理后台任务（幂等）</p>
+<hr>
+<h5 id="async-_cleanup_loop---none"><code>async _cleanup_loop() -&gt; None</code></h5>
+<p><strong>内部方法</strong> 周期清理循环（异常留痕后继续下一轮）</p>
+<hr>
 <h5 id="frag_preparename-str-total_size-int---str"><code>frag_prepare(name: str, total_size: int) -&gt; str</code></h5>
 <p>创建分片上传会话并返回会话 id</p>
 <ul>
@@ -291,6 +307,8 @@ TTL 按最后访问时间惰性过期（<code>ttl_hours = 0</code> 永不过期�
 <hr>
 <h5 id="async-frag_get_transferfile_id-str-offset-int-size-int---bytes"><code>async frag_get_transfer(file_id: str, offset: int, size: int) -&gt; bytes</code></h5>
 <p>分片下载传输：按偏移取一片（最后一片可小于 size）</p>
+<p>本地路径后端按偏移 seek/read 读取所需区间；不支持 <code>path</code> 方式的
+后端回退到全量 <code>data</code>。</p>
 <ul>
 <li><strong>file_id</strong>: 框架 file_id</li>
 <li><strong>offset</strong>: 字节偏移</li>
@@ -309,11 +327,20 @@ TTL 按最后访问时间惰性过期（<code>ttl_hours = 0</code> 永不过期�
 <h5 id="_backend---basefilebackend"><code>_backend() -&gt; BaseFileBackend</code></h5>
 <p><strong>内部方法</strong> 取默认文件后端实例（首次调用时从注册表实例化）</p>
 <hr>
-<h5 id="async-_acquire-type-str-url-str-none-path-str-none-data-bytes-none-headers-dictstr-str-none---bytes"><code>async _acquire(*, type: str, url: str | None, path: str | None, data: bytes | None, headers: dict[str, str] | None) -&gt; bytes</code></h5>
+<h5 id="_max_file_bytes---int"><code>_max_file_bytes() -&gt; int</code></h5>
+<p><strong>内部方法</strong> 读取单文件大小上限（字节；0 = 不限）</p>
+<hr>
+<h5 id="_parse_content_lengthheaders-any---int-nonestaticmethod"><code>_parse_content_length(headers: Any) -&gt; int | None</code>（staticmethod）</h5>
+<p><strong>内部方法</strong> 从响应头取 Content-Length（兼容大小写键）</p>
+<hr>
+<h5 id="_read_path_limitedsource-path-max_bytes-int---bytesstaticmethod"><code>_read_path_limited(source: Path, max_bytes: int) -&gt; bytes</code>（staticmethod）</h5>
+<p><strong>内部方法</strong> 分块读取本地文件并在超限时提前拒绝</p>
+<hr>
+<h5 id="async-_acquire-type-str-url-str-none-path-str-none-data-bytes-none-headers-dictstr-str-none-max_bytes-int-0---bytes"><code>async _acquire(*, type: str, url: str | None, path: str | None, data: bytes | None, headers: dict[str, str] | None, max_bytes: int = 0) -&gt; bytes</code></h5>
 <p><strong>内部方法</strong> 按来源方式取得文件字节（url 下载 / path 读取 / data 直传）</p>
 <hr>
-<h5 id="async-_downloadurl-str-headers-dictstr-str-none---bytes"><code>async _download(url: str, headers: dict[str, str] | None) -&gt; bytes</code></h5>
-<p><strong>内部方法</strong> 经框架 HTTP 客户端下载 URL 内容（非 2xx / 客户端异常转 FileError）</p>
+<h5 id="async-_downloadurl-str-headers-dictstr-str-none-max_bytes-int-0---bytes"><code>async _download(url: str, headers: dict[str, str] | None, max_bytes: int = 0) -&gt; bytes</code></h5>
+<p><strong>内部方法</strong> 经框架 HTTP 客户端流式下载 URL 内容（边读边校验大小上限）</p>
 <hr>
 
             </article>

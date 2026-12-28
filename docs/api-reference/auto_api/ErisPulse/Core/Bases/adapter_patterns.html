@@ -76,8 +76,9 @@
 子类实现 <code>fetch_events</code> / <code>convert_one</code> 两个钩子即可获得带指数退避的
 常驻轮询循环</li>
 <li>:class:<code>WebhookAdapter</code>——HTTP 回调型平台：子类实现 <code>convert</code> 钩子
-（可选覆写 <code>verify_request</code> 做签名/Token 校验）即可获得自动注册与
-自动清理的回调接收路由</li>
+（可选覆写 <code>verify_payload</code> / <code>verify_request</code> 做签名 / Token 校验、
+<code>handle_challenge</code> 应答平台连接验证、<code>convert_events</code> 拆分批量事件、
+<code>build_response</code> 自定义应答）即可获得自动注册与自动清理的回调接收路由</li>
 </ul>
 <blockquote>
 <p><strong>提示</strong></p>
@@ -317,13 +318,22 @@ asyncio.CancelledError 原样上抛（owner 取消即停止）。</p>
 <p>适用于"平台主动推送回调"的平台。基类的 <code>start()</code> 在框架 router 上
 注册接收路由（最终路径 <code>/{平台名}/webhook</code>，与 ws-server 模板的
 <code>/{平台名}/ws</code> 同一命名空间约定），注册包在 <code>owner_scope</code> 中使
-适配器卸载时按 owner 自动清理；回调处理器完成「校验 → 解析 → 转换 →
-上报」的固定编排。</p>
+适配器卸载时按 owner 自动清理；回调处理器完成「挑战应答 → 校验 →
+解析 → 转换 → 上报」的固定编排。请求体先于校验读取（原始字节可供
+签名校验，<code>request.json()</code> 仍可正常使用）。</p>
 <p>子类最小实现面：</p>
 <ul>
 <li>:meth:<code>convert</code>——回调载荷转 OneBot12（返回 None 跳过）</li>
 <li>:meth:<code>call_api</code>——平台 API 调用（BaseAdapter 既有抽象）</li>
-<li>可选覆写 :meth:<code>verify_request</code>——请求校验（默认放行）</li>
+<li>可选覆写 :meth:<code>verify_request</code>——请求校验（默认放行；仅凭请求头 /
+查参数即可判定时使用）</li>
+<li>可选覆写 :meth:<code>verify_payload</code>——带原始请求体的校验（HMAC / 时间戳
+签名等需要原始字节的平台使用；返回 None 时回落到 <code>verify_request</code>）</li>
+<li>可选覆写 :meth:<code>handle_challenge</code>——平台连接验证应答（飞书
+url_verification / 企微 echostr 等；返回非 None 即作为响应直接返回）</li>
+<li>可选覆写 :meth:<code>convert_events</code>——单次回调携带多条事件的拆分
+（默认调用 <code>convert</code> 得到单条）</li>
+<li>可选覆写 :meth:<code>build_response</code>——自定义应答体（默认 <code>{"status": "ok"}</code>）</li>
 </ul>
 <blockquote>
 <p><strong>提示</strong></p>
@@ -331,7 +341,8 @@ asyncio.CancelledError 原样上抛（owner 取消即停止）。</p>
 <li><code>shutdown()</code> 无需子类处理：路由经 owner 归属自动清理</li>
 <li>回调地址可经 <code>sdk.adapter.get_connection_info(platform)</code> 或
 <code>sdk.router.get_module_urls(platform)</code> 查询后填到平台后台</li>
-<li>校验失败的请求返回 403，载荷解析失败返回 400</li>
+<li>校验失败的请求返回 403，载荷解析失败返回 400；GET / HEAD 请求用于
+平台连通性探测与挑战应答（经 <code>http_methods</code> 声明，默认含三种方法）</li>
 </ol>
 </blockquote>
 <p><strong>示例</strong>:</p>
@@ -352,21 +363,53 @@ owner，此处显式包住以保证脱离管理器直接调用 <code>start()</co
 <code>await super().start()</code> 前后补充逻辑。</p>
 <hr>
 <h5 id="async-_webhook_handlerrequest-httprequest---any"><code>async _webhook_handler(request: HttpRequest) -&gt; Any</code></h5>
-<p>回调接收处理器：校验 → 解析 → 转换 → 上报</p>
+<p>回调接收处理器：挑战应答 → 校验 → 解析 → 转换 → 上报</p>
 <p><strong>内部方法</strong>
-固定编排不允许子类干预顺序；自定义逻辑分别经 verify_request /
-convert 两个钩子注入。校验失败返回 (denied, 403)，载荷非法返回
-(bad request, 400)，正常返回 {"status": "ok"}（转换返回 None 的
-载荷视为已忽略，同样返回 ok）。</p>
+固定编排不允许子类干预顺序；自定义逻辑经 handle_challenge /
+verify_payload / verify_request / convert_events / build_response
+各钩子注入。校验失败返回 (denied, 403)，载荷非法返回 (bad request, 400)，
+默认返回 <code>{"status": "ok"}</code>。</p>
 <ul>
 <li><strong>request</strong>: 框架注入的 HTTP 请求包装</li>
 </ul>
 <p><strong>返回值</strong> (<code>HTTP</code>): 响应（dict 或 (body, status) 元组）</p>
 <hr>
-<h5 id="verify_requestrequest-httprequest---bool"><code>verify_request(request: HttpRequest) -&gt; bool</code></h5>
+<h5 id="handle_challengerequest-httprequest-body-bytes---any"><code>handle_challenge(request: HttpRequest, body: bytes) -&gt; Any</code></h5>
+<p>平台连接验证 / 挑战应答钩子（可选覆写，默认不处理）</p>
+<p>平台在配置回调地址时发送的验证请求（飞书 <code>url_verification</code>、企业微信
+URL 校验等）：返回非 None 值即作为本次请求的响应直接返回（dict 或
+<code>(body, status)</code> 元组），返回 None 继续后续校验与事件转换。可为同步
+或异步方法。</p>
+<ul>
+<li><strong>request</strong>: 框架注入的 HTTP 请求包装</li>
+<li><strong>body</strong>: 原始请求体字节</li>
+</ul>
+<p><strong>返回值</strong>: 挑战应答；非挑战请求返回 None</p>
+<p><strong>示例</strong>:</p>
+<pre><code class="language-python"><span class="token keyword">def</span> <span class="token function">handle_challenge</span><span class="token punctuation">(</span>self<span class="token punctuation">,</span> request<span class="token punctuation">,</span> body<span class="token punctuation">)</span><span class="token punctuation">:</span>
+    <span class="token keyword">if</span> request<span class="token punctuation">.</span>method <span class="token operator">==</span> <span class="token string">"POST"</span><span class="token punctuation">:</span>
+        payload <span class="token operator">=</span> json<span class="token punctuation">.</span>loads<span class="token punctuation">(</span>body<span class="token punctuation">)</span>
+        <span class="token keyword">if</span> payload<span class="token punctuation">.</span>get<span class="token punctuation">(</span><span class="token string">"type"</span><span class="token punctuation">)</span> <span class="token operator">==</span> <span class="token string">"url_verification"</span><span class="token punctuation">:</span>
+            <span class="token keyword">return</span> <span class="token punctuation">{</span><span class="token string">"challenge"</span><span class="token punctuation">:</span> payload<span class="token punctuation">.</span>get<span class="token punctuation">(</span><span class="token string">"challenge"</span><span class="token punctuation">)</span><span class="token punctuation">}</span>
+    <span class="token keyword">return</span> <span class="token boolean">None</span>
+</code></pre>
+<hr>
+<h5 id="verify_payloadrequest-httprequest-body-bytes---bool-awaitablebool-none-none"><code>verify_payload(request: HttpRequest, body: bytes) -&gt; 'bool | Awaitable[bool | None] | None'</code></h5>
+<p>带原始请求体的校验钩子（可选覆写）</p>
+<p>需要原始字节计算签名（HMAC-SHA256、时间戳 + nonce 防重放等）的平台
+使用本钩子；返回 None 时回落到 :meth:<code>verify_request</code>。可为同步或
+异步方法。</p>
+<ul>
+<li><strong>request</strong>: 框架注入的 HTTP 请求包装（headers / query_params 可用）</li>
+<li><strong>body</strong>: 原始请求体字节</li>
+</ul>
+<p><strong>返回值</strong>: 是否放行；None 表示交由 verify_request 判定</p>
+<hr>
+<h5 id="verify_requestrequest-httprequest---bool-awaitablebool"><code>verify_request(request: HttpRequest) -&gt; 'bool | Awaitable[bool]'</code></h5>
 <p>回调请求校验钩子（可选覆写，默认放行）</p>
 <p>用于签名 / Token 校验：返回 False 时基类直接以 403 回绝且不进入
-事件转换。默认实现恒放行（平台无校验要求时无需覆写）。</p>
+事件转换。默认实现恒放行（平台无校验要求时无需覆写）。可为同步或
+异步方法；需要原始请求体时改用 :meth:<code>verify_payload</code>。</p>
 <ul>
 <li><strong>request</strong>: 框架注入的 HTTP 请求包装（headers / query_params 可用）</li>
 </ul>
@@ -386,6 +429,26 @@ convert 两个钩子注入。校验失败返回 (denied, 403)，载荷非法返�
 <li><strong>payload</strong>: 请求 JSON 载荷</li>
 </ul>
 <p><strong>返回值</strong> (<code>OneBot12</code>): 事件字典；无法识别的载荷返回 None（跳过上报）</p>
+<hr>
+<h5 id="convert_eventspayload-any---listdictstr-any-awaitablelistdictstr-any-none-none"><code>convert_events(payload: Any) -&gt; 'list[dict[str, Any]] | Awaitable[list[dict[str, Any]] | None] | None'</code></h5>
+<p>单次回调拆分为多条事件（可选覆写）</p>
+<p>平台一次回调携带事件数组（飞书 v2 的 <code>events</code> 等）时覆写本钩子返回
+事件字典列表；默认调用 :meth:<code>convert</code> 得到单条（None 时视为无事件）。
+可为同步或异步方法。</p>
+<ul>
+<li><strong>payload</strong>: 请求 JSON 载荷</li>
+</ul>
+<p><strong>返回值</strong> (<code>OneBot12</code>): 事件字典列表；无事件返回空列表或 None</p>
+<hr>
+<h5 id="build_responsepayload-any-events-listdictstr-any-none---any"><code>build_response(payload: Any, events: 'list[dict[str, Any]] | None') -&gt; Any</code></h5>
+<p>自定义应答体（可选覆写，默认 <code>{"status": "ok"}</code>）</p>
+<p>平台对回调响应体有要求（特定 JSON 结构 / 加密应答）时覆写；返回 dict
+或 <code>(body, status)</code> / <code>(body, status, headers)</code> 元组。</p>
+<ul>
+<li><strong>payload</strong>: 请求 JSON 载荷</li>
+<li><strong>events</strong>: 本次上报的事件列表</li>
+</ul>
+<p><strong>返回值</strong> (<code>HTTP</code>): 响应</p>
 <hr>
 <h5 id="async-shutdown---none-3"><code>async shutdown() -&gt; None</code></h5>
 <p>关闭回调适配器（默认空实现）</p>

@@ -854,11 +854,16 @@ overview <span class="token operator">=</span> module<span class="token punctuat
 <h5 id="_resolve_servicesmodule_name-str---listdictstr-any-none"><code>_resolve_services(module_name: str) -&gt; 'list[dict[str, Any]] | None'</code></h5>
 <p><strong>内部方法</strong>
 解析模块的服务契约（get_meta().services），规范化为字典列表</p>
+<p>未声明 services（None）或模块类无 <code>get_meta</code> 时返回 None（公开方法全开放）；
+显式声明为空列表表示不对外暴露任何服务。声明无法解析（<code>get_meta()</code>
+抛异常、类型非法）时按空列表处理（不暴露任何服务）并留痕——契约声明了
+却解析失败时收紧调用面，不因解析失败放开全部公开方法。</p>
 <ul>
 <li><strong>module_name</strong>: 模块名称</li>
 </ul>
 <p><strong>返回值</strong>: ``[{"name": ..., "description": &lt;str|i18n dict|None&gt;,</p>
-<pre><code>"parameters": &lt;dict|None&gt;}, ...]``；未声明时返回 None（公开方法全开放）
+<pre><code>"parameters": &lt;dict|None&gt;, "schema": &lt;dict|None&gt;}, ...]``；
+未声明时返回 None（公开方法全开放）
 </code></pre>
 <hr>
 <h5 id="_service_namesmodule_name-str---liststr-none"><code>_service_names(module_name: str) -&gt; 'list[str] | None'</code></h5>
@@ -910,34 +915,66 @@ overview <span class="token operator">=</span> module<span class="token punctuat
 </ul>
 <p><strong>返回值</strong>: <code>{参数名: 提示文本}</code>（无任何提示来源时为空字典）</p>
 <hr>
+<h5 id="_json_schema_ofannotation-any---dictstr-anystaticmethod"><code>_json_schema_of(annotation: Any) -&gt; 'dict[str, Any]'</code>（staticmethod）</h5>
+<p><strong>内部方法</strong>
+类型注解 → JSON Schema 片段</p>
+<p>覆盖内置标量 / 容器、Optional、Union、Literal 与 Enum；无法识别的注解
+返回空字典（调用方按"无类型约束"处理）。</p>
+<ul>
+<li><strong>annotation</strong>: 类型注解（<code>inspect.Parameter.empty</code> 等同于无注解）</li>
+</ul>
+<p><strong>返回值</strong>: JSON Schema 片段</p>
+<hr>
+<h5 id="_service_input_schemamodule_name-str-entry-dictstr-any-parameters-dictstr-str---dictstr-any"><code>_service_input_schema(module_name: str, entry: dict[str, Any], parameters: dict[str, str]) -&gt; 'dict[str, Any]'</code></h5>
+<p><strong>内部方法</strong>
+服务的输入 JSON Schema（对象形态：<code>{"type": "object", "properties", "required"}</code>）</p>
+<p>显式声明的 <code>schema</code>（完整形态的 <code>{"name", ..., "schema": {...}}</code>）优先；
+否则由方法签名与类型注解生成——参数名即属性名，无默认值的参数进 <code>required</code>，
+参数提示进 <code>description</code>。类级方法（模块未加载）自动跳过首个 <code>self</code>。</p>
+<ul>
+<li><strong>module_name</strong>: 模块名</li>
+<li><strong>entry</strong>: 规范化服务条目</li>
+<li><strong>parameters</strong>: 已解析的参数提示（<code>{参数名: 提示文本}</code>）</li>
+</ul>
+<p><strong>返回值</strong>: JSON Schema 字典</p>
+<hr>
 <h5 id="servicesmodule_name-str-none-none---dictstr-listdictstr-any"><code>services(module_name: str | None = None) -&gt; 'dict[str, list[dict[str, Any]]]'</code></h5>
 <p>服务目录：列出模块通过 <code>get_meta().services</code> 声明的对外服务</p>
 <p>仅包含<strong>显式声明</strong>的模块（未声明的模块不出现在结果中）；
-每个服务附带方法签名字符串、介绍文本与参数提示：</p>
+每个服务附带方法签名字符串、介绍文本、参数提示与输入 JSON Schema：</p>
 <ul>
 <li><p><strong>介绍来源</strong>：<code>services</code> 中 <code>{"name", "description"}</code> 的显式声明</p>
 <p>（支持 i18n 字典，解析为当前语言）&gt; 方法 docstring 首行 &gt; 空串</p>
 </li>
-<li><p><strong>签名</strong>：<code>inspect.signature</code> 提取</p>
+<li><p><strong>签名</strong>：<code>inspect.signature</code> 提取（模块未加载时取类级方法并跳过</p>
+<p>首个 <code>self</code>，与加载后的签名一致）</p>
 </li>
 <li><p><strong>参数提示</strong>：<code>parameters</code> 中 <code>{参数名: 说明}</code> 显式声明</p>
 <p>（支持 i18n 字典）与方法 docstring <code>:param:</code> 行按参数合并，
 单参数内显式声明优先；仅含签名内实际存在的参数</p>
 </li>
+<li><p><strong>输入 Schema</strong>（<code>input_schema</code>）：完整形态声明的 <code>schema</code> 优先；</p>
+<p>否则由方法签名与类型注解生成 <code>{"type": "object", "properties", "required"}</code>——可直接作为 Agent 工具 / MCP 工具的输入契约</p>
+</li>
 </ul>
 <p>懒加载（已注册未加载）模块同样进入目录——服务发现先于加载发生，
 调用方可据此决定是否 <code>call()</code> 唤醒目标模块。</p>
-<p>为后续 MCP 化（调用点暴露给 AI）与生态服务发现提供数据基础。</p>
+<p>为 MCP 化（调用点暴露给 AI）与生态服务发现提供数据基础。</p>
 <ul>
 <li><strong>module_name</strong>: 仅查询指定模块；None 时列出全部已注册模块中声明了服务的</li>
 </ul>
-<p><strong>返回值</strong>: <code>{模块名: [{"name", "signature", "description", "parameters"}]}</code></p>
+<p><strong>返回值</strong>: ``{模块名: [{"name", "signature", "description", "parameters",</p>
+<pre><code>"input_schema"}]}``
+</code></pre>
 <p><strong>示例</strong>:</p>
 <pre><code class="language-python">sdk<span class="token punctuation">.</span>module<span class="token punctuation">.</span>services<span class="token punctuation">(</span><span class="token punctuation">)</span>
 <span class="token punctuation">{</span><span class="token string">'Chat'</span><span class="token punctuation">:</span> <span class="token punctuation">[</span><span class="token punctuation">{</span><span class="token string">'name'</span><span class="token punctuation">:</span> <span class="token string">'get_history'</span><span class="token punctuation">,</span>
            <span class="token string">'signature'</span><span class="token punctuation">:</span> <span class="token string">'(session_id, n=20)'</span><span class="token punctuation">,</span>
            <span class="token string">'description'</span><span class="token punctuation">:</span> <span class="token string">'查询会话历史'</span><span class="token punctuation">,</span>
-           <span class="token string">'parameters'</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">'session_id'</span><span class="token punctuation">:</span> <span class="token string">'会话 ID'</span><span class="token punctuation">,</span> <span class="token string">'n'</span><span class="token punctuation">:</span> <span class="token string">'返回条数'</span><span class="token punctuation">}</span><span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">}</span>
+           <span class="token string">'parameters'</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">'session_id'</span><span class="token punctuation">:</span> <span class="token string">'会话 ID'</span><span class="token punctuation">,</span> <span class="token string">'n'</span><span class="token punctuation">:</span> <span class="token string">'返回条数'</span><span class="token punctuation">}</span><span class="token punctuation">,</span>
+           <span class="token string">'input_schema'</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">'type'</span><span class="token punctuation">:</span> <span class="token string">'object'</span><span class="token punctuation">,</span>
+                            <span class="token string">'properties'</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">'session_id'</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">'type'</span><span class="token punctuation">:</span> <span class="token string">'string'</span><span class="token punctuation">}</span><span class="token punctuation">,</span> <span class="token string">'n'</span><span class="token punctuation">:</span> <span class="token punctuation">{</span><span class="token string">'type'</span><span class="token punctuation">:</span> <span class="token string">'integer'</span><span class="token punctuation">}</span><span class="token punctuation">}</span><span class="token punctuation">,</span>
+                            <span class="token string">'required'</span><span class="token punctuation">:</span> <span class="token punctuation">[</span><span class="token string">'session_id'</span><span class="token punctuation">]</span><span class="token punctuation">}</span><span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">}</span>
 sdk<span class="token punctuation">.</span>module<span class="token punctuation">.</span>services<span class="token punctuation">(</span><span class="token string">"Chat"</span><span class="token punctuation">)</span>
 <span class="token punctuation">{</span><span class="token string">'Chat'</span><span class="token punctuation">:</span> <span class="token punctuation">[</span><span class="token punctuation">{</span><span class="token string">'name'</span><span class="token punctuation">:</span> <span class="token string">'get_history'</span><span class="token punctuation">,</span> <span class="token punctuation">.</span><span class="token punctuation">.</span><span class="token punctuation">.</span><span class="token punctuation">}</span><span class="token punctuation">]</span><span class="token punctuation">}</span>
 </code></pre>
@@ -951,7 +988,7 @@ sdk<span class="token punctuation">.</span>module<span class="token punctuation"
 <p><strong>返回值</strong>: 模块实例</p>
 <p><strong>异常</strong>: <code>ModuleNotAvailableError</code> - 模块未注册 / 未启用 / 唤醒失败时</p>
 <hr>
-<h5 id="async-callmodule_name-str-method-str-args-any-timeout-float-none-none-kwargs-any---any"><code>async call(module_name: str, method: str, *args: Any, timeout: float | None = None, **kwargs: Any) -&gt; Any</code></h5>
+<h5 id="async-callmodule_name-str-method-str-args-any-timeout-float-object-none-module_call_timeout_unset-kwargs-any---any"><code>async call(module_name: str, method: str, *args: Any, timeout: float | object | None = MODULE_CALL_TIMEOUT_UNSET, **kwargs: Any) -&gt; Any</code></h5>
 <p>跨模块调用目标模块的服务方法（协议化 RPC）</p>
 <p>与 <code>module.&lt;Name&gt;.&lt;method&gt;()</code> 裸属性访问的差异：
 目标模块未注册 / 未启用时抛出类型化异常而非 AttributeError；
@@ -963,11 +1000,18 @@ sdk<span class="token punctuation">.</span>module<span class="token punctuation"
 读取），供被调方识别调用来源；
 协程方法带超时语义（超时抛 :class:<code>ModuleCallTimeoutError</code>）。</p>
 <ul>
-<li><strong>module_name</strong>: 目标模块名</li>
-<li><strong>method</strong>: 目标方法名</li>
-<li><strong>args</strong>: 位置参数（透传给目标方法）</li>
-<li><strong>timeout</strong>: 超时秒数（默认 30 秒；None 表示不限时；仅对协程方法生效）</li>
-<li><strong>kwargs</strong>: 关键字参数（透传给目标方法）</li>
+<li><p><strong>module_name</strong>: 目标模块名</p>
+</li>
+<li><p><strong>method</strong>: 目标方法名</p>
+</li>
+<li><p><strong>args</strong>: 位置参数（透传给目标方法；目标方法含名为 <code>timeout</code></p>
+<p>  的参数时经位置参数传入）</p>
+</li>
+<li><p><strong>timeout</strong> (<code>RPC</code>): 超时秒数——未传取默认 30 秒；显式传 <code>None</code></p>
+<p>  表示不限时；仅对协程方法生效</p>
+</li>
+<li><p><strong>kwargs</strong>: 关键字参数（透传给目标方法）</p>
+</li>
 </ul>
 <p><strong>返回值</strong>: 目标方法的返回值</p>
 <p><strong>异常</strong>: <code>ModuleNotAvailableError</code> - 目标模块未注册 / 未启用 / 唤醒失败</p>
@@ -976,6 +1020,7 @@ sdk<span class="token punctuation">.</span>module<span class="token punctuation"
 <p><strong>异常</strong>: <code>ModuleCallTimeoutError</code> - 协程方法超时</p>
 <p><strong>示例</strong>:</p>
 <pre><code class="language-python">result <span class="token operator">=</span> <span class="token keyword">await</span> sdk<span class="token punctuation">.</span>module<span class="token punctuation">.</span>call<span class="token punctuation">(</span><span class="token string">"Chat"</span><span class="token punctuation">,</span> <span class="token string">"get_history"</span><span class="token punctuation">,</span> session_id<span class="token punctuation">,</span> n<span class="token operator">=</span><span class="token number">20</span><span class="token punctuation">)</span>
+slow <span class="token operator">=</span> <span class="token keyword">await</span> sdk<span class="token punctuation">.</span>module<span class="token punctuation">.</span>call<span class="token punctuation">(</span><span class="token string">"Chat"</span><span class="token punctuation">,</span> <span class="token string">"long_job"</span><span class="token punctuation">,</span> timeout<span class="token operator">=</span><span class="token boolean">None</span><span class="token punctuation">)</span>  <span class="token comment"># 不限时</span>
 </code></pre>
 <blockquote>
 <p><strong>提示</strong>

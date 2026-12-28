@@ -72,7 +72,7 @@
 <blockquote>
 <p><strong>提示</strong></p>
 <ol>
-<li>支持 get / post / put / delete / patch / request 等常用方法</li>
+<li>支持 get / post / put / delete / patch / request / stream 等常用方法</li>
 <li>支持 ws_connect 建立 WebSocket 连接、sse 建立 SSE 事件流</li>
 <li>自动记录请求日志和统计信息</li>
 <li>推荐所有模块和适配器使用此客户端发送 HTTP 请求、建立 WS/SSE 连接</li>
@@ -255,6 +255,25 @@ ws <span class="token operator">=</span> <span class="token keyword">await</span
 <pre><code class="language-python">ws <span class="token operator">=</span> <span class="token keyword">await</span> sdk<span class="token punctuation">.</span>client<span class="token punctuation">.</span>ws_connect<span class="token punctuation">(</span><span class="token string">"wss://example.com/ws"</span><span class="token punctuation">)</span>
 <span class="token keyword">async</span> <span class="token keyword">for</span> text <span class="token keyword">in</span> ws<span class="token punctuation">.</span>iter_text<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">:</span>
     <span class="token keyword">await</span> ws<span class="token punctuation">.</span>send_text<span class="token punctuation">(</span><span class="token string-interpolation"><span class="token string">f"Echo: </span><span class="token interpolation"><span class="token punctuation">{</span>text<span class="token punctuation">}</span></span><span class="token string">"</span></span><span class="token punctuation">)</span>
+</code></pre>
+<hr>
+<h5 id="streammethod-str-url-str-params-dictstr-str-none-none-headers-dictstr-str-none-none-timeout-float-none-none-kwargs-any---any"><code>stream(method: str, url: str, *, params: dict[str, str] | None = None, headers: dict[str, str] | None = None, timeout: float | None = None, **kwargs: Any) -&gt; Any</code></h5>
+<p>建立流式 HTTP 响应</p>
+<p>返回异步上下文管理器，产出的响应对象提供 <code>status</code> / <code>reason</code> /
+<code>headers</code> 与 <code>iter_bytes()</code> 异步迭代器；退出上下文时关闭底层连接。</p>
+<ul>
+<li><strong>method</strong>: str HTTP 方法（GET / POST 等）</li>
+<li><strong>url</strong> (<code>str</code>): 请求 URL</li>
+<li><strong>params</strong> (<code>dict[str, str] | None</code>): 查询参数 (可选)</li>
+<li><strong>headers</strong> (<code>dict[str, str] | None</code>): 额外请求头 (可选)</li>
+<li><strong>timeout</strong> (<code>float | None</code>): 本次请求超时秒数 (可选)</li>
+<li><strong>kwargs</strong>: 传递给底层流式请求的额外参数</li>
+</ul>
+<p><strong>返回值</strong>: 异步上下文管理器，产出流式响应对象</p>
+<p><strong>示例</strong>:</p>
+<pre><code class="language-python"><span class="token keyword">async</span> <span class="token keyword">with</span> sdk<span class="token punctuation">.</span>client<span class="token punctuation">.</span>stream<span class="token punctuation">(</span><span class="token string">"GET"</span><span class="token punctuation">,</span> <span class="token string">"https://example.com/big.bin"</span><span class="token punctuation">)</span> <span class="token keyword">as</span> resp<span class="token punctuation">:</span>
+    <span class="token keyword">async</span> <span class="token keyword">for</span> chunk <span class="token keyword">in</span> resp<span class="token punctuation">.</span>iter_bytes<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">:</span>
+        process<span class="token punctuation">(</span>chunk<span class="token punctuation">)</span>
 </code></pre>
 <hr>
 <h5 id="sseurl-str-params-dictstr-str-none-none-headers-dictstr-str-none-none-last_event_id-str-none-none-timeout-float-none-none-kwargs---basessestream"><code>sse(url: str, *, params: dict[str, str] | None = None, headers: dict[str, str] | None = None, last_event_id: str | None = None, timeout: float | None = None, **kwargs) -&gt; BaseSseStream</code></h5>

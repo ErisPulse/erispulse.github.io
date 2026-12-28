@@ -211,7 +211,7 @@
     E-&gt;&gt;E: 按优先级分组：高→低、组间串行、组内并发
     E-&gt;&gt;E: 组内副本执行 + 字段合并（冲突告警）
     E-&gt;&gt;E: 组后检查 stop() 阻断更低优先级
-    T-&gt;&gt;T: 慢日志（超 1s 告警，wait_reply 时间白名单）
+    T-&gt;&gt;T: 慢日志（超 framework.handler_slow_threshold 告警，默认 10s；wait_reply 时间白名单）
 </code></pre>
 <p><strong>每一步框架做了什么、你能干预什么：</strong></p>
 <div class="table-wrapper"><table>
@@ -274,7 +274,7 @@
 <li><strong>作用域过滤是静默的</strong>——被屏蔽的 handler 不报错不响应，只在 TRACE 级日志可见（<code>core.scope.denied</code>）。「我的模块没收到消息」优先排查作用域绑定。</li>
 <li><strong>handler 天然并发</strong>——框架已为每个 handler 建独立 Task，你<strong>不需要</strong>再自己 <code>asyncio.create_task</code> 包一层。</li>
 <li><strong>同优先级组内不阻断</strong>——<code>mark_processed(stop=True)</code> 只阻止更低优先级组，同组内已并发的 handler 不会中途被打断。</li>
-<li><strong>慢日志阈值固定 1 秒</strong>——处理器耗时超 1s 会在日志打 WARNING（<code>wait_reply</code> 等待时间已从耗时中剔除），但不中断执行。</li>
+<li><strong>慢日志阈值可配置</strong>——处理器耗时超过 <code>ErisPulse.framework.handler_slow_threshold</code>（默认 10 秒，热更新生效）会在日志打 WARNING（<code>wait_reply</code> 等待时间已从耗时中剔除），但不中断执行；事件处理器、生命周期钩子共用该阈值。</li>
 </ol>
 </blockquote>
 <blockquote>
@@ -385,6 +385,8 @@
 <li>插件名来源：单文件取文件名，包形式取目录名</li>
 <li>本地插件 <code>moduleInfo.meta.source == "plugin_folder"</code>，与 PyPI 安装包模块无缝共存</li>
 <li>同名时本地优先（便于本地覆盖调试），被禁用时同时移除同名 entry-point 条目</li>
+<li>插件名即顶层模块名：与标准库模块、或与另一来源的已导入模块重名时拒绝加载并告警（前者会全局遮蔽标准库，后者取回的是别的模块）</li>
+<li>与插件同目录的辅助模块（<code>_</code> 前缀的 <code>.py</code>，被插件 import）随插件的 purge 卸载 / 热重载一并从 <code>sys.modules</code> 移除，重载时重导入磁盘上的新代码</li>
 </ul>
 <h2 id="模块热重载架构">模块热重载架构</h2>
 <p>热重载对<strong>全部模块来源</strong>一致：本地插件（<code>plugins/</code> 目录）、运行时注册（<code>sdk.module.register()</code>）、PyPI 安装包模块均可通过 <code>sdk.reload_module()</code> / <code>sdk.module.reload()</code> 热重载——<strong>默认即全量重载</strong>（按顶层包名清理 import 缓存并重导依赖者代码，<code>full=False</code> 为轻量逃生门）；<code>sdk.reload_all_modules()</code> / <code>sdk.module.reload_all()</code> 可一次全量重载所有已注册模块（pip 批量升级后调用即可全部生效）：</p>
@@ -413,7 +415,7 @@
 </code></pre>
 <p><strong>三种来源的差异仅在发现阶段</strong>，预检、卸载、级联重载完全一致：</p>
 <ul>
-<li><strong>本地插件</strong>（<code>moduleInfo.meta.source == "plugin_folder"</code>）：清理插件名对应 <code>sys.modules</code> 后重扫描 <code>plugins/</code> 目录；文件已删除则从加载结果移除</li>
+<li><strong>本地插件</strong>（<code>moduleInfo.meta.source == "plugin_folder"</code>）：清理插件名对应 <code>sys.modules</code>（连同同目录的辅助模块）后重扫描 <code>plugins/</code> 目录；文件已删除则从加载结果移除</li>
 <li><strong>运行时注册</strong>（<code>source == "runtime"</code>）：按定义模块重导、按类名重取并重建注册；定义于 <code>__main__</code> / 无源文件的类拒绝重导（守卫告警，避免重执行入口脚本）</li>
 <li><strong>PyPI 安装包</strong>：按 <code>meta.top_level</code> 清理包的 <code>sys.modules</code> 子树，刷新导入缓存（突破 entry-point 60 秒缓存）后重查并重新导入；entry-point 已消失（pip 卸载）则从加载结果移除</li>
 </ul>

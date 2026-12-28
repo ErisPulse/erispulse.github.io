@@ -84,7 +84,7 @@
 <h3 id="database-is-locked-反复出现"><code>database is locked</code> 反复出现？</h3>
 <p>SQLite 的锁互斥只发生在<strong>写与写</strong>之间（WAL 下读写不互斥）。高频触发时按序排查：</p>
 <ol>
-<li><strong>长事务</strong>：框架对持锁超过 1s 的事务输出告警并附开启位置（<code>事务持锁 x.xx s ...</code>）——按告警把慢操作移出事务块</li>
+<li><strong>长事务</strong>：框架对持锁超过 <code>ErisPulse.framework.txn_slow_warn</code>（默认 3s）的事务输出告警并附开启位置（<code>事务持锁 x.xx s ...</code>）——按告警把慢操作移出事务块</li>
 <li><strong>同步 API 阻塞</strong>：<code>存储同步 API 在异步上下文调用</code> 告警指出的调用点迁移为 a 前缀异步方法（<code>set</code> → <code>aset</code>）——handler 超时同根因同处置，见本条第 1、2 步</li>
 <li><strong>写锁排队耐心</strong>：调大 <code>ErisPulse.storage.sqlite.busy_timeout</code>（重启生效）</li>
 <li>仍无法解决 → 完整排查矩阵见 <a href="/docs/advanced/storage-backends.html">存储后端</a></li>

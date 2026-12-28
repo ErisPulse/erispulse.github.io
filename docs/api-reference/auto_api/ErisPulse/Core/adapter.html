@@ -293,6 +293,29 @@ i18n 翻译域（domain 为适配器配置键，可能与平台名不同）。</
 <pre><code class="language-python"><span class="token keyword">await</span> sdk<span class="token punctuation">.</span>adapter<span class="token punctuation">.</span>restart<span class="token punctuation">(</span><span class="token string">"OneBot11"</span><span class="token punctuation">)</span>
 </code></pre>
 <hr>
+<h5 id="async-_start_platformplatform-str---bool"><code>async _start_platform(platform: str) -&gt; bool</code></h5>
+<p><strong>内部方法</strong>
+启动单个已注册平台（restart / enable 共用）</p>
+<p>以平台名为 owner 上下文调用 <code>start()</code>，刷新账户缓存使 Dashboard 的
+配置变更即时生效；启动失败回滚为停止态（清理本次注册的资源）。
+桥接处理器随启动自检重挂（总线被清空后的自愈）。</p>
+<ul>
+<li><strong>platform</strong>: 平台名称</li>
+</ul>
+<p><strong>返回值</strong>: 是否启动成功</p>
+<hr>
+<h5 id="_schedule_runtime_changecoro-any-platform-str-action-str---none"><code>_schedule_runtime_change(coro: Any, *, platform: str, action: str) -&gt; None</code></h5>
+<p><strong>内部方法</strong>
+把 enable / disable 的运行时启停调度到事件循环（同步入口内联调用）</p>
+<p>同步的 <code>enable()</code> / <code>disable()</code> 写入配置后，运行态变更（启动 /
+停止实例）经 <code>spawn_background</code> 异步执行；无事件循环时跳过（配置
+已写入，下次启动按配置生效）。</p>
+<ul>
+<li><strong>coro</strong>: 运行时变更协程</li>
+<li><strong>platform</strong>: 平台名称</li>
+<li><strong>action</strong>: 动作名（start / stop，日志用）</li>
+</ul>
+<hr>
 <h5 id="async-reloadname-str-full-bool-true---bool"><code>async reload(name: str, *, full: bool = True) -&gt; bool</code></h5>
 <p>热重载指定平台适配器（代码级：卸载 → 清缓存重导 → 重新注册并拉起）</p>
 <p>经适配器加载器完整执行 语法预检 → 卸载（shutdown 即清理 + 注销）→
@@ -375,6 +398,8 @@ unload 的实现体（调用方已持有热重载互斥锁，或已限时降级�
 <hr>
 <h5 id="enablename-str-none-none-platform-str-none-none---bool"><code>enable(name: str | None = None, *, platform: str | None = None) -&gt; bool</code></h5>
 <p>启用平台适配器</p>
+<p>写入启用状态并立即启动已注册的运行实例（异步执行；无事件循环时仅写
+配置，下次启动按配置生效）。</p>
 <ul>
 <li><strong>name</strong>: 平台名称</li>
 <li><strong>platform</strong> (<code>已弃用</code>): 兼容旧关键字参数，等同 name</li>
@@ -383,6 +408,8 @@ unload 的实现体（调用方已持有热重载互斥锁，或已限时降级�
 <hr>
 <h5 id="disablename-str-none-none-platform-str-none-none---bool"><code>disable(name: str | None = None, *, platform: str | None = None) -&gt; bool</code></h5>
 <p>禁用平台适配器</p>
+<p>写入启用状态并停止运行中的实例（停止 = shutdown 即清理：路由 / 事件 /
+命令 / 任务随之回收）。停止为异步执行，无事件循环时仅写配置。</p>
 <ul>
 <li><strong>name</strong>: 平台名称</li>
 <li><strong>platform</strong> (<code>已弃用</code>): 兼容旧关键字参数，等同 name</li>
@@ -536,15 +563,18 @@ unload 的实现体（调用方已持有热重载互斥锁，或已限时降级�
 可通过配置或直接置 <code>adapter._event_dedupe_enabled = False</code> 关闭。</p>
 <p><strong>返回值</strong>: 是否启用幂等去重</p>
 <hr>
-<h5 id="_is_duplicate_eventevent_id-str-platform-str---bool"><code>_is_duplicate_event(event_id: str, platform: str) -&gt; bool</code></h5>
+<h5 id="_is_duplicate_eventevent_id-str-platform-str-event-any-none---bool"><code>_is_duplicate_event(event_id: str, platform: str, event: Any = None) -&gt; bool</code></h5>
 <p><strong>内部方法</strong>
-事件幂等去重判定（LRU 记录已分发的 (platform, event_id)）</p>
+事件幂等去重判定（LRU 记录已分发的 (platform, self_id, event_id) 及其登记时间）</p>
 <p>平台 websocket 重连后重推同一事件（相同 <code>event["id"]</code>）时只分发一次；
-键带平台维度——适配器可透传平台原生数值 id，不同平台间碰撞时不互吞。
-容量上限 <code>DEFAULT_EVENT_DEDUPE_CAPACITY</code>，超出后淘汰最早记录。</p>
+键带平台与 Bot 维度——适配器可透传平台原生数值 id，不同平台 / 同平台
+多账户间 id 碰撞时不互吞。容量上限 <code>DEFAULT_EVENT_DEDUPE_CAPACITY</code>，
+超出后淘汰最早记录；记录自登记起超过 <code>DEFAULT_EVENT_DEDUPE_TTL_SECS</code>
+视为过期，同 id 事件重新分发。</p>
 <ul>
 <li><strong>event_id</strong>: 事件 id</li>
 <li><strong>platform</strong>: 平台名</li>
+<li><strong>event</strong>: 事件数据（取 <code>self.user_id</code> / <code>self.account_id</code> 作 Bot 维度）</li>
 </ul>
 <p><strong>返回值</strong>: 是否为重复事件（True 时调用方应丢弃）</p>
 <hr>
@@ -598,6 +628,16 @@ mention 目标命中本账户身份（user_id / account_id）的副本
 <hr>
 <h5 id="async-_emit_dispatchdata-any-platform-str-event_type-str-detail_type-str-platform_raw-any-raw_event_type-any-trace_id-str---none"><code>async _emit_dispatch(data: Any, platform: str, event_type: str, detail_type: str, platform_raw: Any, raw_event_type: Any, trace_id: str) -&gt; None</code></h5>
 <p><strong>内部方法</strong> emit 的事件分发主体（trace-id 上下文内执行）</p>
+<hr>
+<h5 id="_is_ignored_self_messagedata-any---bool"><code>_is_ignored_self_message(data: Any) -&gt; bool</code></h5>
+<p><strong>内部方法</strong>
+判断消息事件是否为需忽略的机器人自身消息</p>
+<p>入站 Bot 口径与模块级处理器一致：<code>self.user_id</code> 优先、<code>account_id</code>
+仅在 <code>user_id</code> 缺失时代位；开关取 <code>ErisPulse.event.message.ignore_self</code>。</p>
+<ul>
+<li><strong>data</strong>: 事件数据</li>
+</ul>
+<p><strong>返回值</strong>: 是否为自身消息且开关开启</p>
 <hr>
 <h5 id="_is_handler_scope_allowedhandler_wrapper-dict-data-dict---bool"><code>_is_handler_scope_allowed(handler_wrapper: dict, data: dict) -&gt; bool</code></h5>
 <p><strong>内部方法</strong>

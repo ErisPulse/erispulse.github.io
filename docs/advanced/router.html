@@ -602,18 +602,24 @@ group <span class="token operator">=</span> router<span class="token punctuation
 <span class="token comment"># 实际路径: /my_module/v1/users</span>
 </code></pre>
 <h2 id="路由中间件">路由中间件</h2>
-<p>中间件支持 glob 模式匹配路径：</p>
-<pre><code class="language-python"><span class="token decorator annotation punctuation">@router<span class="token punctuation">.</span>middleware</span><span class="token punctuation">(</span><span class="token string">"/my_module/*"</span><span class="token punctuation">)</span>
-<span class="token keyword">async</span> <span class="token keyword">def</span> <span class="token function">auth_middleware</span><span class="token punctuation">(</span>request<span class="token punctuation">,</span> call_next<span class="token punctuation">)</span><span class="token punctuation">:</span>
-    token <span class="token operator">=</span> request<span class="token punctuation">.</span>headers<span class="token punctuation">.</span>get<span class="token punctuation">(</span><span class="token string">"Authorization"</span><span class="token punctuation">)</span>
-    <span class="token keyword">if</span> <span class="token keyword">not</span> token<span class="token punctuation">:</span>
-        <span class="token keyword">return</span> <span class="token punctuation">{</span><span class="token string">"error"</span><span class="token punctuation">:</span> <span class="token string">"Unauthorized"</span><span class="token punctuation">}</span>
-    <span class="token keyword">return</span> <span class="token keyword">await</span> call_next<span class="token punctuation">(</span>request<span class="token punctuation">)</span>
+<p>中间件支持 glob 模式匹配路径，按参数自动区分前置 / 后置：参数中含名为 <code>response</code> 的项（且参数数 ≥ 2）即为后置中间件，否则为前置中间件。</p>
+<pre><code class="language-python"><span class="token keyword">from</span> ErisPulse <span class="token keyword">import</span> JsonResponse
 
+<span class="token comment"># 前置中间件：(request) -&gt; request | Response</span>
+<span class="token comment"># 返回 Response（自有响应类或原生响应）即短路：后续中间件与处理器不再执行</span>
+<span class="token decorator annotation punctuation">@router<span class="token punctuation">.</span>middleware</span><span class="token punctuation">(</span><span class="token string">"/my_module/*"</span><span class="token punctuation">)</span>
+<span class="token keyword">async</span> <span class="token keyword">def</span> <span class="token function">auth_middleware</span><span class="token punctuation">(</span>request<span class="token punctuation">)</span><span class="token punctuation">:</span>
+    <span class="token keyword">if</span> <span class="token keyword">not</span> request<span class="token punctuation">.</span>headers<span class="token punctuation">.</span>get<span class="token punctuation">(</span><span class="token string">"Authorization"</span><span class="token punctuation">)</span><span class="token punctuation">:</span>
+        <span class="token keyword">return</span> JsonResponse<span class="token punctuation">(</span><span class="token punctuation">{</span><span class="token string">"error"</span><span class="token punctuation">:</span> <span class="token string">"Unauthorized"</span><span class="token punctuation">}</span><span class="token punctuation">,</span> status_code<span class="token operator">=</span><span class="token number">401</span><span class="token punctuation">)</span>
+    <span class="token keyword">return</span> request
+
+<span class="token comment"># 后置中间件：(request, response) -&gt; response</span>
+<span class="token comment"># 返回 Response（自有响应类或原生响应）即替换响应；返回 None 表示保持原响应</span>
 <span class="token decorator annotation punctuation">@router<span class="token punctuation">.</span>middleware</span><span class="token punctuation">(</span><span class="token string">"/my_module/admin/*"</span><span class="token punctuation">)</span>
-<span class="token keyword">async</span> <span class="token keyword">def</span> <span class="token function">admin_middleware</span><span class="token punctuation">(</span>request<span class="token punctuation">,</span> call_next<span class="token punctuation">)</span><span class="token punctuation">:</span>
-    <span class="token keyword">return</span> <span class="token keyword">await</span> call_next<span class="token punctuation">(</span>request<span class="token punctuation">)</span>
+<span class="token keyword">async</span> <span class="token keyword">def</span> <span class="token function">admin_middleware</span><span class="token punctuation">(</span>request<span class="token punctuation">,</span> response<span class="token punctuation">)</span><span class="token punctuation">:</span>
+    <span class="token keyword">return</span> response
 </code></pre>
+<p>执行顺序：全局前置 → 路由前置 → 处理器 → 路由后置（逆序）→ 全局后置（逆序）。</p>
 <h2 id="请求关联-idx-request-id">请求关联 ID（X-Request-ID）</h2>
 <p>从 2.7.0 起，每个 HTTP 请求都会携带一个 <code>X-Request-ID</code> 关联 ID，用于日志 / 链路追踪串联：</p>
 <ul>
