@@ -2,7 +2,7 @@
  * 全局语言切换器按钮标签与选中状态同步
  */
 
-import { I18n } from "../i18n.js?v=85967cbb10";
+import { I18n } from "../i18n.js?v=958a0a2766";
 
 export function updateLangSwitcherUI() {
   const switcher = document.getElementById("global-lang-switcher");

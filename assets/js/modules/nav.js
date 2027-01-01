@@ -2,10 +2,10 @@
  * 导航与路由：汉堡菜单、基于 hash 的视图切换、Service Worker 注册、在线/离线感知
  */
 
-import { I18n } from "../i18n.js?v=85967cbb10";
-import { state } from "../core/state.js?v=85967cbb10";
-import { showMessage } from "../core/notify.js?v=85967cbb10";
-import { loadContributors, loadStars } from "./about.js?v=85967cbb10";
+import { I18n } from "../i18n.js?v=958a0a2766";
+import { state } from "../core/state.js?v=958a0a2766";
+import { showMessage } from "../core/notify.js?v=958a0a2766";
+import { loadContributors, loadStars } from "./about.js?v=958a0a2766";
 
 let _hashProgrammatic = false;
 let _swRegisterStarted = false;
@@ -16,7 +16,7 @@ let _marketSetupDone = false;
 let _lineFieldStarted = false;
 
 function loadDocsModule() {
-  if (!_docsModulePromise) _docsModulePromise = import("./docs.js?v=85967cbb10");
+  if (!_docsModulePromise) _docsModulePromise = import("./docs.js?v=958a0a2766");
   return _docsModulePromise;
 }
 
@@ -31,7 +31,7 @@ function ensureDocsReady() {
 }
 
 function ensureMarketReady() {
-  if (!_marketModulePromise) _marketModulePromise = import("./marketplace.js?v=85967cbb10");
+  if (!_marketModulePromise) _marketModulePromise = import("./marketplace.js?v=958a0a2766");
   return _marketModulePromise.then((market) => {
     if (!_marketSetupDone) {
       market.setupModals();
@@ -45,7 +45,7 @@ function ensureMarketReady() {
 function initHomeLineField() {
   if (_lineFieldStarted) return;
   _lineFieldStarted = true;
-  import("./linefield.js?v=85967cbb10")
+  import("./linefield.js?v=958a0a2766")
     .then((m) => m.initLineField())
     .catch((err) => {
       _lineFieldStarted = false;

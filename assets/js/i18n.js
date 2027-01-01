@@ -28,11 +28,11 @@ export const I18n = await (async function () {
   // ==================== 翻译字典 ====================
   const messages = Object.create(null);
   const LANG_LOADERS = {
-    "zh-CN": () => import("./i18n/zh-CN.js?v=85967cbb10"),
-    en: () => import("./i18n/en.js?v=85967cbb10"),
-    "zh-TW": () => import("./i18n/zh-TW.js?v=85967cbb10"),
-    ja: () => import("./i18n/ja.js?v=85967cbb10"),
-    ru: () => import("./i18n/ru.js?v=85967cbb10"),
+    "zh-CN": () => import("./i18n/zh-CN.js?v=958a0a2766"),
+    en: () => import("./i18n/en.js?v=958a0a2766"),
+    "zh-TW": () => import("./i18n/zh-TW.js?v=958a0a2766"),
+    ja: () => import("./i18n/ja.js?v=958a0a2766"),
+    ru: () => import("./i18n/ru.js?v=958a0a2766"),
   };
   const _langLoads = Object.create(null);
 

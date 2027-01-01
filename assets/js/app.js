@@ -2,15 +2,15 @@
  * 应用入口（原生 ES Module）
  */
 
-import { I18n } from "./i18n.js?v=85967cbb10";
-import { loadUserSettings } from "./core/state.js?v=85967cbb10";
-import { loadViews } from "./core/views.js?v=85967cbb10";
-import { setupNiceSelects } from "./core/nice-select.js?v=85967cbb10";
-import * as settings from "./modules/settings.js?v=85967cbb10";
-import * as nav from "./modules/nav.js?v=85967cbb10";
-import { renderFriendLinks, renderDependencies } from "./modules/about.js?v=85967cbb10";
-import * as home from "./modules/home.js?v=85967cbb10";
-import { initReveal } from "./modules/reveal.js?v=85967cbb10";
+import { I18n } from "./i18n.js?v=958a0a2766";
+import { loadUserSettings } from "./core/state.js?v=958a0a2766";
+import { loadViews } from "./core/views.js?v=958a0a2766";
+import { setupNiceSelects } from "./core/nice-select.js?v=958a0a2766";
+import * as settings from "./modules/settings.js?v=958a0a2766";
+import * as nav from "./modules/nav.js?v=958a0a2766";
+import { renderFriendLinks, renderDependencies } from "./modules/about.js?v=958a0a2766";
+import * as home from "./modules/home.js?v=958a0a2766";
+import { initReveal } from "./modules/reveal.js?v=958a0a2766";
 
 /** 加载页最长停留时间（ms）：启动链路卡住时的强制揭幕兜底 */
 const LOADER_MAX_WAIT_MS = 10000;

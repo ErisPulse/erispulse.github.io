@@ -5,18 +5,18 @@
  * 这里集中了所有文档视图相关的状态与函数；handleLanguageSwitch 也定义于此。
  */
 
-import { CONFIG } from '../config.js?v=85967cbb10';
-import { I18n } from '../i18n.js?v=85967cbb10';
-import { state, saveUserSettings } from '../core/state.js?v=85967cbb10';
-import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=85967cbb10';
-import { showEmotePop } from '../core/emote-pop.js?v=85967cbb10';
-import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=85967cbb10';
-import { DocsIndexManager } from './docs-index.js?v=85967cbb10';
-import { DocsContentCache } from './docs-cache.js?v=85967cbb10';
-import { ensureGlobalScript } from '../core/vendor-libs.js?v=85967cbb10';
-import { updateLangSwitcherUI } from '../core/lang-switcher.js?v=85967cbb10';
-import { resetBanner } from './home.js?v=85967cbb10';
-import { updateView } from './nav.js?v=85967cbb10';
+import { CONFIG } from '../config.js?v=958a0a2766';
+import { I18n } from '../i18n.js?v=958a0a2766';
+import { state, saveUserSettings } from '../core/state.js?v=958a0a2766';
+import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=958a0a2766';
+import { showEmotePop } from '../core/emote-pop.js?v=958a0a2766';
+import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=958a0a2766';
+import { DocsIndexManager } from './docs-index.js?v=958a0a2766';
+import { DocsContentCache } from './docs-cache.js?v=958a0a2766';
+import { ensureGlobalScript } from '../core/vendor-libs.js?v=958a0a2766';
+import { updateLangSwitcherUI } from '../core/lang-switcher.js?v=958a0a2766';
+import { resetBanner } from './home.js?v=958a0a2766';
+import { updateView } from './nav.js?v=958a0a2766';
 
 // 导航状态管理（仅文档模块内部使用）
 let currentNavState = 'categories'; // 'categories', 'documents', 'chapters'
@@ -202,7 +202,7 @@ function _doLanguageSwitch(lang) {
     updateDocsCacheStatus();
 
     if (document.getElementById('market-view').classList.contains('active')) {
-        import('./marketplace.js?v=85967cbb10').then((m) => m.renderModules()).catch((err) => console.error('市场模块加载失败:', err));
+        import('./marketplace.js?v=958a0a2766').then((m) => m.renderModules()).catch((err) => console.error('市场模块加载失败:', err));
     }
 
     resetBanner();

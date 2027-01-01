@@ -64,19 +64,19 @@ function setupGhProxySetting() {
  * 本模块只负责 UI 绑定并委托调用。
  */
 
-import { CONFIG } from '../config.js?v=85967cbb10';
-import { I18n } from '../i18n.js?v=85967cbb10';
-import { state, saveUserSettings } from '../core/state.js?v=85967cbb10';
-import { showMessage } from '../core/notify.js?v=85967cbb10';
-import { updateLangSwitcherUI } from '../core/lang-switcher.js?v=85967cbb10';
-import * as home from './home.js?v=85967cbb10';
+import { CONFIG } from '../config.js?v=958a0a2766';
+import { I18n } from '../i18n.js?v=958a0a2766';
+import { state, saveUserSettings } from '../core/state.js?v=958a0a2766';
+import { showMessage } from '../core/notify.js?v=958a0a2766';
+import { updateLangSwitcherUI } from '../core/lang-switcher.js?v=958a0a2766';
+import * as home from './home.js?v=958a0a2766';
 
 /** 主题切换过渡结束后，卡面由实心恢复为毛玻璃的过渡时长（ms） */
 const THEME_SETTLE_MS = 220;
 
 /** 按需加载文档模块并调用其中方法 */
 function withDocs(fn) {
-    import('./docs.js?v=85967cbb10').then(fn).catch((err) => console.error('[settings] 文档模块加载失败:', err));
+    import('./docs.js?v=958a0a2766').then(fn).catch((err) => console.error('[settings] 文档模块加载失败:', err));
 }
 
 // 仅设置模块使用的本地状态
@@ -145,7 +145,7 @@ function toggleTheme(event) {
     const newTheme = isDark ? 'light' : 'dark';
     // 切到暗色时她戴上墨镜（彩蛋，1.6 秒后自动收起）
     if (newTheme === 'dark') {
-        import('../core/emote-pop.js?v=85967cbb10').then(m => m.showEmotePop('shades', I18n.t('emote.nightMode'))).catch(() => {});
+        import('../core/emote-pop.js?v=958a0a2766').then(m => m.showEmotePop('shades', I18n.t('emote.nightMode'))).catch(() => {});
     }
     state.userSettings.theme = newTheme;
     localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, newTheme);
