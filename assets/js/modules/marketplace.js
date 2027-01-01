@@ -2,12 +2,13 @@
  * 模块市场：分类 / 筛选 / 搜索 / 排序 / 渲染卡片、市场模态框（安装/文档）
  */
 
-import { CONFIG } from '../config.js?v=e127ecb28b';
-import { I18n } from '../i18n.js?v=e127ecb28b';
-import { state } from '../core/state.js?v=e127ecb28b';
-import { showMessage, timeAgo } from '../core/notify.js?v=e127ecb28b';
-import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=e127ecb28b';
-import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=e127ecb28b';
+import { CONFIG } from '../config.js?v=958a0a2766';
+import { I18n } from '../i18n.js?v=958a0a2766';
+import { state } from '../core/state.js?v=958a0a2766';
+import { showMessage, timeAgo } from '../core/notify.js?v=958a0a2766';
+import { enhanceGitHubMarkdown } from '../core/gh-markdown.js?v=958a0a2766';
+import { fetchSdkVersions, getCachedSdkVersions } from '../core/sdk-versions.js?v=958a0a2766';
+import { ensureGlobalScript } from '../core/vendor-libs.js?v=958a0a2766';
 
 // 标签云折叠阈值：全站标签上百个，默认只展示热度最高的若干项
 const TAG_PREVIEW_LIMIT = 18;
@@ -498,7 +499,7 @@ function renderLangOptions() {
     if (activeLang && !counter.has(activeLang)) activeLang = '';
 
     langSelect.innerHTML = `<option value="" data-i18n="market.filter.language.any">${I18n.t('market.filter.language.any')}</option>` +
-        codes.map(code => `<option value="${escapeHtml(code)}">${escapeHtml(langNativeName(code))} (${escapeHtml(code)}) · ${counter.get(code)}</option>`).join('');
+        codes.map(code => `<option value="${escapeHtml(code)}">${escapeHtml(langNativeName(code))} (${escapeHtml(code)}), ${counter.get(code)}</option>`).join('');
     langSelect.value = activeLang;
 
     // 没有任何条目声明语言时，标签和下拉一起隐藏
@@ -856,7 +857,7 @@ function cardHtml(pkg, index) {
             ${cardI18nHtml(pkg.i18n)}
             <div class="module-footer">
                 <div class="module-footer-info">
-                    <div class="module-author${pkgAuthors(pkg).some(a => activeAuthors.has(a)) ? ' is-active' : ''}" data-author="${escapeHtml(pkg.author)}" role="button" tabindex="0" title="${escapeHtml(I18n.t('market.filterByAuthor'))} · ${escapeHtml(pkg.author)}">${authorAvatarHtml(pkg)}<span>${escapeHtml(pkg.author)}</span></div>
+                    <div class="module-author${pkgAuthors(pkg).some(a => activeAuthors.has(a)) ? ' is-active' : ''}" data-author="${escapeHtml(pkg.author)}" role="button" tabindex="0" title="${escapeHtml(I18n.t('market.filterByAuthor'))}: ${escapeHtml(pkg.author)}">${authorAvatarHtml(pkg)}<span>${escapeHtml(pkg.author)}</span></div>
                     ${pkg.min_sdk_version ? `<div class="module-sdk"><i class="fas fa-code-branch"></i> SDK ≥ ${escapeHtml(pkg.min_sdk_version)}</div>` : ''}
                 </div>
                 <div class="module-actions">
@@ -1268,7 +1269,7 @@ export async function showInstallModal(packageName) {
         ${pkg.repository ? `
         <h4 style="margin-top: 1.5rem;">${I18n.t('modal.repoInfo')}</h4>
         <p><a href="${escapeHtml(pkg.repository)}" target="_blank">${I18n.t('modal.viewSource')}</a></p>
-        ${siteUrl ? `<p><a href="${escapeHtml(siteUrl)}" target="_blank" rel="noopener noreferrer">${I18n.t('market.moduleSite')}</a> · ${escapeHtml(siteUrl)}</p>` : ''}
+        ${siteUrl ? `<p><a href="${escapeHtml(siteUrl)}" target="_blank" rel="noopener noreferrer">${I18n.t('market.moduleSite')}</a> — ${escapeHtml(siteUrl)}</p>` : ''}
         ` : ''}
     `;
 
@@ -1300,9 +1301,13 @@ export async function showDocsModal(packageName, repoUrl) {
 
     modal.classList.add('active');
 
-    // marked / DOMPurify / Prism 是 defer 的 CDN 脚本，未就绪时等待，超时按加载失败处理
+    // marked / DOMPurify 按需加载，Prism 为页面 defer 脚本；未就绪时等待，超时按加载失败处理
     try {
-        await waitForGlobal(['marked', 'DOMPurify', 'Prism'], README_LIBS_TIMEOUT_MS);
+        await Promise.all([
+            ensureGlobalScript('marked', README_LIBS_TIMEOUT_MS),
+            ensureGlobalScript('DOMPurify', README_LIBS_TIMEOUT_MS),
+            waitForGlobal(['Prism'], README_LIBS_TIMEOUT_MS),
+        ]);
     } catch (e) {
         showReadmeError(modalContent, pkg);
         return;

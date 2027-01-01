@@ -2,31 +2,71 @@
  * 导航与路由：汉堡菜单、基于 hash 的视图切换、Service Worker 注册、在线/离线感知
  */
 
-import { I18n } from "../i18n.js?v=e127ecb28b";
-import { state } from "../core/state.js?v=e127ecb28b";
-import { showMessage } from "../core/notify.js?v=e127ecb28b";
-import * as docs from "./docs.js?v=e127ecb28b";
-import * as market from "./marketplace.js?v=e127ecb28b";
-import { loadContributors, loadStars } from "./about.js?v=e127ecb28b";
+import { I18n } from "../i18n.js?v=958a0a2766";
+import { state } from "../core/state.js?v=958a0a2766";
+import { showMessage } from "../core/notify.js?v=958a0a2766";
+import { loadContributors, loadStars } from "./about.js?v=958a0a2766";
 
 let _hashProgrammatic = false;
+let _swRegisterStarted = false;
+let _docsModulePromise = null;
+let _marketModulePromise = null;
+let _docsSetupDone = false;
+let _marketSetupDone = false;
+let _lineFieldStarted = false;
+
+function loadDocsModule() {
+  if (!_docsModulePromise) _docsModulePromise = import("./docs.js?v=958a0a2766");
+  return _docsModulePromise;
+}
+
+function ensureDocsReady() {
+  return loadDocsModule().then((docs) => {
+    if (!_docsSetupDone) {
+      docs.setupDocumentation();
+      _docsSetupDone = true;
+    }
+    return docs;
+  });
+}
+
+function ensureMarketReady() {
+  if (!_marketModulePromise) _marketModulePromise = import("./marketplace.js?v=958a0a2766");
+  return _marketModulePromise.then((market) => {
+    if (!_marketSetupDone) {
+      market.setupModals();
+      market.setupMarketplace();
+      _marketSetupDone = true;
+    }
+    return market;
+  });
+}
+
+function initHomeLineField() {
+  if (_lineFieldStarted) return;
+  _lineFieldStarted = true;
+  import("./linefield.js?v=958a0a2766")
+    .then((m) => m.initLineField())
+    .catch((err) => {
+      _lineFieldStarted = false;
+      console.error("[nav] linefield 加载失败:", err);
+    });
+}
 
 export function registerServiceWorker() {
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", function () {
-      navigator.serviceWorker
-        .register("/sw.js")
-        .then(function (registration) {
-          console.log(
-            "ServiceWorker registration successful with scope: ",
-            registration.scope,
-          );
-        })
-        .catch(function (err) {
-          console.log("ServiceWorker registration failed: ", err);
-        });
+  if (!("serviceWorker" in navigator) || _swRegisterStarted) return;
+  _swRegisterStarted = true;
+  navigator.serviceWorker
+    .register("/sw.js")
+    .then(function (registration) {
+      console.log(
+        "ServiceWorker registration successful with scope: ",
+        registration.scope,
+      );
+    })
+    .catch(function (err) {
+      console.log("ServiceWorker registration failed: ", err);
     });
-  }
 }
 
 // ==================== 在线/离线感知 ====================
@@ -34,15 +74,17 @@ export function setupOnlineOffline() {
   window.addEventListener("online", function () {
     console.log("网络已恢复");
     showMessage(I18n.t("common.onlineRestored"), "success");
-    docs.updateDocsCacheStatus();
+    loadDocsModule().then((docs) => docs.updateDocsCacheStatus()).catch(() => {});
     // 网络恢复后重新检查文档版本
     state.versionNotified = false;
-    setTimeout(docs.runBackgroundVersionCheck, 1500);
+    setTimeout(() => {
+      loadDocsModule().then((docs) => docs.runBackgroundVersionCheck()).catch(() => {});
+    }, 1500);
   });
   window.addEventListener("offline", function () {
     console.log("网络已断开，切换到离线缓存模式");
     showMessage(I18n.t("common.offlineMode"), "error");
-    docs.updateDocsCacheStatus();
+    loadDocsModule().then((docs) => docs.updateDocsCacheStatus()).catch(() => {});
   });
 }
 
@@ -210,12 +252,14 @@ function switchViewByHash() {
 
   if (docsTarget && docsTarget.docPath) {
     setTimeout(() => {
-      docs.navigateToDocument(
-        docsTarget.docPath,
-        null,
-        null,
-        docsTarget.section,
-      );
+      ensureDocsReady()
+        .then((docs) => docs.navigateToDocument(
+          docsTarget.docPath,
+          null,
+          null,
+          docsTarget.section,
+        ))
+        .catch((err) => console.error("[nav] 文档模块加载失败:", err));
     }, 500);
   }
 
@@ -286,13 +330,20 @@ export function updateView(view, updateHash = false) {
     }, 50);
   }
 
+  if (view === "home") {
+    initHomeLineField();
+  }
+
   if (view === "market") {
-    market.loadModuleData();
+    ensureMarketReady()
+      .then((market) => market.loadModuleData())
+      .catch((err) => console.error("[nav] 市场模块加载失败:", err));
   }
 
   if (view === "docs") {
-    docs.loadDocsLibs();
-    docs.loadDocsIndexes();
+    ensureDocsReady()
+      .then((docs) => docs.loadDocsIndexes())
+      .catch((err) => console.error("[nav] 文档模块加载失败:", err));
   }
 
   if (view === "about") {
@@ -301,7 +352,11 @@ export function updateView(view, updateHash = false) {
   }
 
   if (view === "settings") {
-    docs.updateDocsCacheStatus();
-    docs.checkDocsVersionUpdate();
+    loadDocsModule()
+      .then((docs) => {
+        docs.updateDocsCacheStatus();
+        docs.checkDocsVersionUpdate();
+      })
+      .catch((err) => console.error("[nav] 文档模块加载失败:", err));
   }
 }

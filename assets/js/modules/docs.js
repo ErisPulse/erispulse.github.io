@@ -2,21 +2,21 @@
  * 文档中心：三级导航、搜索浮层、面包屑、文档加载/渲染、
  * 离线本地化（下载/缓存管理）、版本更新检测、语言切换核心逻辑。
  *
- * 这里集中了所有文档视图相关的状态与函数；handleLanguageSwitch /
- * updateLangSwitcherUI 也定义于此。
+ * 这里集中了所有文档视图相关的状态与函数；handleLanguageSwitch 也定义于此。
  */
 
-import { CONFIG } from '../config.js?v=e127ecb28b';
-import { I18n } from '../i18n.js?v=e127ecb28b';
-import { state, saveUserSettings } from '../core/state.js?v=e127ecb28b';
-import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=e127ecb28b';
-import { showEmotePop } from '../core/emote-pop.js?v=e127ecb28b';
-import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=e127ecb28b';
-import { DocsIndexManager } from './docs-index.js?v=e127ecb28b';
-import { DocsContentCache } from './docs-cache.js?v=e127ecb28b';
-import { renderModules } from './marketplace.js?v=e127ecb28b';
-import { resetBanner } from './home.js?v=e127ecb28b';
-import { updateView } from './nav.js?v=e127ecb28b';
+import { CONFIG } from '../config.js?v=958a0a2766';
+import { I18n } from '../i18n.js?v=958a0a2766';
+import { state, saveUserSettings } from '../core/state.js?v=958a0a2766';
+import { showMessage, showActionToast, escapeHtml, timeAgo } from '../core/notify.js?v=958a0a2766';
+import { showEmotePop } from '../core/emote-pop.js?v=958a0a2766';
+import { enhanceGitHubMarkdown, preprocessErisTags } from '../core/gh-markdown.js?v=958a0a2766';
+import { DocsIndexManager } from './docs-index.js?v=958a0a2766';
+import { DocsContentCache } from './docs-cache.js?v=958a0a2766';
+import { ensureGlobalScript } from '../core/vendor-libs.js?v=958a0a2766';
+import { updateLangSwitcherUI } from '../core/lang-switcher.js?v=958a0a2766';
+import { resetBanner } from './home.js?v=958a0a2766';
+import { updateView } from './nav.js?v=958a0a2766';
 
 // 导航状态管理（仅文档模块内部使用）
 let currentNavState = 'categories'; // 'categories', 'documents', 'chapters'
@@ -24,8 +24,55 @@ let currentCategory = null;
 let currentDocPath = null;
 let currentChapterToc = [];
 
-var _docsLibsLoaded = false;
 var _docsIndexesLoaded = false;
+
+/** 文档渲染库：仅在正文实际出现对应元素时按需加载 */
+const DOCS_RENDERER_LIBS = {
+    mermaid: {
+        url: 'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js',
+        isReady: () => typeof mermaid !== 'undefined',
+        onload: () => { if (typeof mermaid !== 'undefined') mermaid.initialize({ startOnLoad: false }); },
+    },
+    chart: {
+        url: 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js',
+        isReady: () => typeof Chart !== 'undefined',
+    },
+};
+/** 渲染库脚本加载超时（ms） */
+const DOCS_RENDERER_TIMEOUT_MS = 15000;
+const _docsRendererPromises = {};
+
+function ensureDocsRenderer(name) {
+    const lib = DOCS_RENDERER_LIBS[name];
+    if (!lib) return Promise.reject(new Error('Unknown docs renderer: ' + name));
+    if (lib.isReady()) return Promise.resolve();
+    if (_docsRendererPromises[name]) return _docsRendererPromises[name];
+
+    _docsRendererPromises[name] = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+            script.remove();
+            delete _docsRendererPromises[name];
+            reject(new Error(name + ' load timeout'));
+        }, DOCS_RENDERER_TIMEOUT_MS);
+        script.crossOrigin = "anonymous";
+        script.src = lib.url;
+        script.async = true;
+        script.onload = () => {
+            clearTimeout(timer);
+            if (lib.onload) lib.onload();
+            resolve();
+        };
+        script.onerror = () => {
+            clearTimeout(timer);
+            script.remove();
+            delete _docsRendererPromises[name];
+            reject(new Error(name + ' load failed'));
+        };
+        document.head.appendChild(script);
+    });
+    return _docsRendererPromises[name];
+}
 
 // 章节深链定位后短暂抑制 scroll-spy 的 hash 回写（时间戳，ms）
 let suppressSectionHashSyncUntil = 0;
@@ -35,32 +82,22 @@ let _sectionHashSyncTimer = null;
 // ==================== 语言切换（核心逻辑） ====================
 
 /**
- * 更新全局语言切换器按钮标签和选项激活状态
+ * 统一处理语言切换（全局切换器和文档侧边栏切换器共用）
+ * 先加载目标语言字典，再执行界面切换。
  */
-export function updateLangSwitcherUI() {
-    const switcher = document.getElementById('global-lang-switcher');
-    if (!switcher) return;
-
-    const lang = I18n.getLang();
-    const label = switcher.querySelector('.lang-label');
-    if (label) {
-        label.textContent = I18n.getLanguageName(lang);
-    }
-
-    switcher.querySelectorAll('.lang-switcher-option').forEach(option => {
-        if (option.getAttribute('data-lang') === lang) {
-            option.classList.add('active');
-        } else {
-            option.classList.remove('active');
-        }
-    });
+export function handleLanguageSwitch(lang, originX, originY) {
+    I18n.loadLanguage(lang)
+        .then(() => handleLanguageSwitchReady(lang, originX, originY))
+        .catch((err) => {
+            console.error('语言包加载失败:', err);
+            showMessage(I18n.t('common.langSwitchFailed'), 'error');
+        });
 }
 
 /**
- * 统一处理语言切换（全局切换器和文档侧边栏切换器共用）
  * 使用 View Transitions API 从点击位置发出圆形波纹揭示动画。
  */
-export function handleLanguageSwitch(lang, originX, originY) {
+function handleLanguageSwitchReady(lang, originX, originY) {
     console.log('切换语言:', lang);
 
     var x = (typeof originX === 'number') ? originX : window.innerWidth / 2;
@@ -165,7 +202,7 @@ function _doLanguageSwitch(lang) {
     updateDocsCacheStatus();
 
     if (document.getElementById('market-view').classList.contains('active')) {
-        renderModules();
+        import('./marketplace.js?v=958a0a2766').then((m) => m.renderModules()).catch((err) => console.error('市场模块加载失败:', err));
     }
 
     resetBanner();
@@ -236,24 +273,6 @@ export async function runBackgroundVersionCheck() {
 }
 
 // ==================== 文档模块初始化 ====================
-
-export function loadDocsLibs() {
-    if (_docsLibsLoaded) return;
-    _docsLibsLoaded = true;
-    var libs = [
-        'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js',
-        'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js'
-    ];
-    libs.forEach(function (url) {
-        var s = document.createElement('script');
-        s.src = url;
-        s.defer = true;
-        if (url.includes('mermaid')) {
-            s.onload = function () { if (typeof mermaid !== 'undefined') mermaid.initialize({ startOnLoad: false }); };
-        }
-        document.head.appendChild(s);
-    });
-}
 
 export function loadDocsIndexes() {
     if (_docsIndexesLoaded) return;
@@ -1588,7 +1607,7 @@ export function updateDocsCacheStatus() {
             <img class="docs-cache-lang-cover" src="assets/img/logo.png" alt="ErisPulse">
             <div class="docs-cache-lang-main">
                 <strong>${escapeHtml(stat.name)} ${currentBadge}</strong>
-                <span>${icon} ${escapeHtml(statusText)} · ${escapeHtml(versionText)}</span>
+                <span>${icon} ${escapeHtml(statusText)} — ${escapeHtml(versionText)}</span>
             </div>
             <div class="docs-cache-lang-actions">
                 <button class="btn btn-outline docs-cache-download-lang" data-lang="${escapeHtml(stat.code)}" ${navigator.onLine ? '' : 'disabled'}>
@@ -1650,24 +1669,10 @@ export async function checkDocsVersionUpdate() {
 
 /**
  * 等待 marked 就绪：深链在页面加载后固定延时即开始渲染，
- * 而 marked 是 defer 的 CDN 脚本，慢网下可能尚未就绪，直接
- * marked.parse 会抛 ReferenceError 并把错误卡片当正文渲染。
+ * marked 未加载时按需注入本地脚本，超时按加载失败处理。
  */
 function ensureMarkedReady(timeoutMs = 12000) {
-    return new Promise(function (resolve, reject) {
-        if (typeof marked !== 'undefined') return resolve();
-
-        var startedAt = Date.now();
-        var timer = setInterval(function () {
-            if (typeof marked !== 'undefined') {
-                clearInterval(timer);
-                resolve();
-            } else if (Date.now() - startedAt > timeoutMs) {
-                clearInterval(timer);
-                reject(new Error('marked.js is not ready yet'));
-            }
-        }, 100);
-    });
+    return ensureGlobalScript('marked', timeoutMs);
 }
 
 export async function loadDocument(docPath, targetLine = null, keyword = null, section = null) {
@@ -1834,11 +1839,24 @@ async function _renderDocContent(docPath, markdownContent, commitInfo, targetLin
             }
         });
 
-        if (typeof mermaid !== 'undefined') {
-            mermaid.init(undefined, document.querySelectorAll('.language-mermaid'));
+        const mermaidBlocks = docsContent.querySelectorAll('.language-mermaid');
+        if (mermaidBlocks.length) {
+            ensureDocsRenderer('mermaid')
+                .then(() => {
+                    if (typeof mermaid !== 'undefined' && docsContent.contains(mermaidBlocks[0])) {
+                        mermaid.init(undefined, mermaidBlocks);
+                    }
+                })
+                .catch((err) => console.warn('[docs] mermaid 加载失败:', err));
         }
 
-        renderCharts();
+        if (docsContent.querySelector('.chart-container')) {
+            ensureDocsRenderer('chart')
+                .then(() => {
+                    if (docsContent.isConnected) renderCharts();
+                })
+                .catch((err) => console.warn('[docs] Chart.js 加载失败:', err));
+        }
 
         document.querySelectorAll('#docs-content pre code:not(.language-mermaid)').forEach((block) => {
             if (!block.className || !block.className.startsWith('language-')) {
@@ -1944,7 +1962,7 @@ function renderDocFeedback(container, docPath) {
         </form>
         <div class="docs-feedback-help">
             ${I18n.t('docs.needHelp')} <a href="https://github.com/ErisPulse/ErisPulse/discussions" target="_blank" rel="noopener noreferrer">${I18n.t('docs.askCommunity')}</a>
-            <span class="docs-feedback-help-sep" aria-hidden="true">·</span>
+            <span class="docs-feedback-help-sep" aria-hidden="true">/</span>
             <a class="docs-feedback-issue" href="#" data-issue-link>${I18n.t('docs.reportIssue')}</a>
         </div>`;
     container.appendChild(box);
@@ -2453,16 +2471,16 @@ function addDocumentMetaInfo(docsContent, docPath, commitInfo) {
             <div style="display: flex; align-items: center; gap: 1rem;">
                 ${avatar}
                 <div style="flex: 1; min-width: 0;">
-                    <div style="font-size: 0.9rem; margin-bottom: 0.25rem;">
+                    <div style="font-size: var(--fs-sm); margin-bottom: 0.25rem;">
                         <span style="font-weight: 500; color: var(--text);">${commitInfo.commit.author.name}</span>
-                        <span style="color: var(--text-secondary); font-size: 0.8rem; margin-left: 0.5rem;">
+                        <span style="color: var(--text-secondary); font-size: var(--fs-sm); margin-left: 0.5rem;">
                             ${I18n.t('docs.updatedAgo', { time: relativeTime })}
                         </span>
                     </div>
-                    <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                    <div style="font-size: var(--fs-sm); color: var(--text-secondary);">
                         ${commitMessage}
                     </div>
-                    <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                    <div style="font-size: var(--fs-2xs); color: var(--text-secondary); margin-top: 0.25rem;">
                         ${formattedDate}
                     </div>
                 </div>
@@ -2501,7 +2519,7 @@ function addDocumentMetaInfo(docsContent, docPath, commitInfo) {
         prevLink.style.transition = 'var(--transition)';
         prevLink.style.border = '1px solid var(--border)';
         prevLink.innerHTML = `<i class="fas fa-arrow-left"></i> ${prevDoc.title}`;
-        prevLink.style.fontSize = '0.9rem';
+        prevLink.style.fontSize = 'var(--fs-sm)';
         prevLink.classList.add('doc-nav-link', 'doc-nav-prev');
 
         prevLink.addEventListener('mouseenter', function () {
@@ -2537,7 +2555,7 @@ function addDocumentMetaInfo(docsContent, docPath, commitInfo) {
         nextLink.style.transition = 'var(--transition)';
         nextLink.style.border = '1px solid var(--border)';
         nextLink.innerHTML = ` ${nextDoc.title} <i class="fas fa-arrow-right"></i>`;
-        nextLink.style.fontSize = '0.9rem';
+        nextLink.style.fontSize = 'var(--fs-sm)';
         nextLink.classList.add('doc-nav-link', 'doc-nav-next');
 
         nextLink.addEventListener('mouseenter', function () {
@@ -2654,8 +2672,8 @@ function injectAiMaterialDownloads(docsContent) {
             subtitle: '下载对应语言的开发物料，投喂给 AI 即可快速生成代码',
             download: '下载',
             groups: {
-                merged: '整合物料 · 单文件，直接整段注入',
-                pack: '文档全集 · 原文打包，放进工作区按需检索'
+                merged: '整合物料：单文件，直接整段注入',
+                pack: '文档全集：原文打包，放进工作区按需检索'
             },
             items: {
                 'ModuleDev': { title: '模块开发物料', desc: '适用于开发功能模块' },
@@ -2669,8 +2687,8 @@ function injectAiMaterialDownloads(docsContent) {
             subtitle: 'Download language-specific materials for AI-assisted development',
             download: 'Download',
             groups: {
-                merged: 'Curated prompts · single file, inject as a whole',
-                pack: 'Full docs pack · raw files, put in workspace for on-demand retrieval'
+                merged: 'Curated prompts: single file, inject as a whole',
+                pack: 'Full docs pack: raw files, put in workspace for on-demand retrieval'
             },
             items: {
                 'ModuleDev': { title: 'Module Dev Material', desc: 'For developing functional modules' },
@@ -2684,8 +2702,8 @@ function injectAiMaterialDownloads(docsContent) {
             subtitle: '下載對應語言的開發物料，投餵給 AI 即可快速生成程式碼',
             download: '下載',
             groups: {
-                merged: '整合物料 · 單檔，直接整段注入',
-                pack: '文檔全集 · 原文打包，放進工作區按需檢索'
+                merged: '整合物料：單檔，直接整段注入',
+                pack: '文檔全集：原文打包，放進工作區按需檢索'
             },
             items: {
                 'ModuleDev': { title: '模組開發物料', desc: '適用於開發功能模組' },
@@ -2699,8 +2717,8 @@ function injectAiMaterialDownloads(docsContent) {
             subtitle: '言語別の開発素材をダウンロードしてAIに読み込ませれば、すぐにコードを生成できます',
             download: 'ダウンロード',
             groups: {
-                merged: '統合素材 · 単一ファイルをそのまま注入',
-                pack: '全ドキュメントパック · 原文のまま、ワークスペースで必要な分だけ検索'
+                merged: '統合素材：単一ファイルをそのまま注入',
+                pack: '全ドキュメントパック：原文のまま、ワークスペースで必要な分だけ検索'
             },
             items: {
                 'ModuleDev': { title: 'モジュール開発素材', desc: '機能モジュールの開発に' },
@@ -2714,8 +2732,8 @@ function injectAiMaterialDownloads(docsContent) {
             subtitle: 'Скачайте материалы для вашего языка и передайте их ИИ для быстрой генерации кода',
             download: 'Скачать',
             groups: {
-                merged: 'Готовые материалы · один файл, вставляется целиком',
-                pack: 'Полный набор документации · исходные файлы для поиска в рабочей области'
+                merged: 'Готовые материалы: один файл, вставляется целиком',
+                pack: 'Полный набор документации: исходные файлы для поиска в рабочей области'
             },
             items: {
                 'ModuleDev': { title: 'Материалы для модулей', desc: 'Для разработки функциональных модулей' },

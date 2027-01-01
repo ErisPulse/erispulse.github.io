@@ -2,18 +2,15 @@
  * 应用入口（原生 ES Module）
  */
 
-import { I18n } from "./i18n.js?v=e127ecb28b";
-import { loadUserSettings } from "./core/state.js?v=e127ecb28b";
-import { loadViews } from "./core/views.js?v=e127ecb28b";
-import { setupNiceSelects } from "./core/nice-select.js?v=e127ecb28b";
-import * as settings from "./modules/settings.js?v=e127ecb28b";
-import * as nav from "./modules/nav.js?v=e127ecb28b";
-import * as market from "./modules/marketplace.js?v=e127ecb28b";
-import * as docs from "./modules/docs.js?v=e127ecb28b";
-import { renderFriendLinks, renderDependencies } from "./modules/about.js?v=e127ecb28b";
-import * as home from "./modules/home.js?v=e127ecb28b";
-import { initLineField } from "./modules/linefield.js?v=e127ecb28b";
-import { initReveal } from "./modules/reveal.js?v=e127ecb28b";
+import { I18n } from "./i18n.js?v=958a0a2766";
+import { loadUserSettings } from "./core/state.js?v=958a0a2766";
+import { loadViews } from "./core/views.js?v=958a0a2766";
+import { setupNiceSelects } from "./core/nice-select.js?v=958a0a2766";
+import * as settings from "./modules/settings.js?v=958a0a2766";
+import * as nav from "./modules/nav.js?v=958a0a2766";
+import { renderFriendLinks, renderDependencies } from "./modules/about.js?v=958a0a2766";
+import * as home from "./modules/home.js?v=958a0a2766";
+import { initReveal } from "./modules/reveal.js?v=958a0a2766";
 
 /** 加载页最长停留时间（ms）：启动链路卡住时的强制揭幕兜底 */
 const LOADER_MAX_WAIT_MS = 10000;
@@ -51,7 +48,6 @@ function runInit() {
   I18n.init();
   loadUserSettings();
   settings.applyUserSettings();
-  nav.registerServiceWorker();
   settings.setupThemeToggle();
   nav.setupHamburgerMenu();
   // 账户与社区模块先于视图切换初始化
@@ -60,9 +56,6 @@ function runInit() {
   // 以下模块彼此独立：单个失败只影响自身功能，留痕后继续初始化其余模块
   const modules = [
     ["niceSelect", () => setupNiceSelects(document)],
-    ["marketplace", market.setupMarketplace],
-    ["docs", docs.setupDocumentation],
-    ["modals", market.setupModals],
     ["settings", settings.setupSettings],
     ["friendLinks", renderFriendLinks],
     ["dependencies", renderDependencies],
@@ -70,7 +63,6 @@ function runInit() {
     ["bannerCarousel", home.initBannerCarousel],
     ["installOverlay", home.initInstallOverlay],
     ["heroStats", home.initHeroStats],
-    ["lineField", initLineField],
     ["onlineOffline", nav.setupOnlineOffline],
   ];
   for (const [name, init] of modules) {
@@ -83,21 +75,44 @@ function runInit() {
 }
 
 /**
+ * 加载层隐藏后设置会话内固定的随机背景变量
+ */
+function applySiteBackground() {
+  try {
+    var bg = sessionStorage.getItem("wb-bg");
+    if (!bg) {
+      bg = String(1 + Math.floor(Math.random() * 6));
+      sessionStorage.setItem("wb-bg", bg);
+    }
+    var bgUrl = new URL("assets/bg/bg" + bg + ".webp", document.baseURI).href;
+    document.documentElement.style.setProperty("--site-bg-img", 'url("' + bgUrl + '")');
+  } catch (e) {}
+}
+
+/**
  * 揭幕：纯淡出（CSS .page-loader.leaving，0.45s）
  */
 function hideLoader() {
   const loader = document.getElementById("page-loader");
-  if (!loader) return;
+  if (!loader) {
+    applySiteBackground();
+    nav.registerServiceWorker();
+    return;
+  }
   const reduceMotion =
     document.body.classList.contains("no-animations") ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduceMotion) {
     loader.style.display = "none";
+    applySiteBackground();
+    nav.registerServiceWorker();
     return;
   }
   loader.classList.add("leaving");
   setTimeout(() => {
     loader.style.display = "none";
+    applySiteBackground();
+    nav.registerServiceWorker();
   }, 480);
 }
 
