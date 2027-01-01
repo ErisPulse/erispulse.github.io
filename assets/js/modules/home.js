@@ -7,9 +7,9 @@
  *  - 社区速览条带（最新 Discussions）
  */
 
-import { I18n } from '../i18n.js?v=e127ecb28b';
-import { CONFIG } from '../config.js?v=e127ecb28b';
-import { showEmotePop } from '../core/emote-pop.js?v=e127ecb28b';
+import { I18n } from '../i18n.js?v=85967cbb10';
+import { CONFIG } from '../config.js?v=85967cbb10';
+import { showEmotePop } from '../core/emote-pop.js?v=85967cbb10';
 
 // 仅首页模块使用的本地状态
 var featureScrollBound = false;
@@ -174,6 +174,8 @@ function setupFeatureStack() {
         }
     });
 
+    removeFeatureSteps();
+
     var flat = document.body.classList.contains('no-animations')
         || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -191,6 +193,7 @@ function setupFeatureStack() {
     section.classList.remove('stack-flat');
     section.style.height = (panes.length * 100) + 'vh';
 
+    var stepButtons = buildFeatureSteps(section, stage, panes);
     var prev = -1;
     var ticking = false;
 
@@ -208,6 +211,12 @@ function setupFeatureStack() {
             } else {
                 pane.classList.remove('active', 'leaving');
             }
+        });
+        stepButtons.forEach(function (btn, i) {
+            var on = i === index;
+            btn.classList.toggle('active', on);
+            if (on) btn.setAttribute('aria-current', 'step');
+            else btn.removeAttribute('aria-current');
         });
     }
 
@@ -235,6 +244,74 @@ function setupFeatureStack() {
     // 动画开关切换会重新调用本函数：旧监听先摘掉，避免重复绑定
     _featureScrollHandler = onScroll;
     tick();
+}
+
+// 特性分页指示（竖排/横排圆点 + 悬停标题 + 点击跳转）；平铺模式不创建
+var _stepLangHandler = null;
+
+function removeFeatureSteps() {
+    var old = document.querySelector('.feature-steps');
+    if (old) old.remove();
+    if (_stepLangHandler) {
+        document.removeEventListener('erispulse-lang-changed', _stepLangHandler);
+        _stepLangHandler = null;
+    }
+}
+
+function featureTitle(pane, i) {
+    var el = pane.querySelector('.feature-immersive-title');
+    var t = el ? el.textContent.trim() : '';
+    return t || ('Feature ' + (i + 1));
+}
+
+function buildFeatureSteps(section, stage, panes) {
+    var nav = document.createElement('nav');
+    nav.className = 'feature-steps';
+
+    var buttons = panes.map(function (pane, i) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'feature-step';
+
+        var label = document.createElement('span');
+        label.className = 'feature-step-label';
+        label.setAttribute('aria-hidden', 'true');
+        var dot = document.createElement('span');
+        dot.className = 'feature-step-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        btn.appendChild(label);
+        btn.appendChild(dot);
+
+        btn.addEventListener('click', function () {
+            var vh = window.innerHeight || 800;
+            var total = section.offsetHeight - vh;
+            if (total <= 0) return;
+            var top = window.scrollY + section.getBoundingClientRect().top;
+            window.scrollTo({
+                top: Math.round(top + ((i + 0.5) / panes.length) * total),
+                behavior: 'smooth'
+            });
+        });
+        nav.appendChild(btn);
+        return btn;
+    });
+
+    function refreshLabels() {
+        nav.setAttribute('aria-label', I18n.t('features.section.title') || 'Features');
+        buttons.forEach(function (btn, i) {
+            var title = featureTitle(panes[i], i);
+            btn.title = title;
+            btn.setAttribute('aria-label', (i + 1) + '. ' + title);
+            var label = btn.querySelector('.feature-step-label');
+            if (label) label.textContent = title;
+        });
+    }
+
+    refreshLabels();
+    _stepLangHandler = refreshLabels;
+    document.addEventListener('erispulse-lang-changed', _stepLangHandler);
+    stage.appendChild(nav);
+    return buttons;
 }
 
 // 当前生效的滚动处理器（供重新初始化时解绑）

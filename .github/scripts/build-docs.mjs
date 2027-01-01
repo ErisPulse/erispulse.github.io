@@ -23,6 +23,7 @@
  *   LIMIT=N       只构建每语言前 N 篇（本地试跑用）
  */
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DOMParser } from 'linkedom';
@@ -43,6 +44,16 @@ const MAIN_LANG = 'zh-CN';
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
 const LIMIT = parseInt(process.env.LIMIT || '', 10) || 0;
 const CONCURRENCY = 6;
+
+/** assets/css 聚合哈希（口径与 stamp-modules.mjs 一致，用于静态页样式表版本参数） */
+function cssAggregateVersion() {
+    const dir = path.join(ROOT, 'assets', 'css');
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.css')).sort();
+    const hash = createHash('sha256');
+    for (const f of files) hash.update(fs.readFileSync(path.join(dir, f), 'utf8').replace(/(\.(?:js|css))\?v=[a-f0-9]+?\b/g, '$1'));
+    return hash.digest('hex').slice(0, 10);
+}
+const CSS_VERSION = cssAggregateVersion();
 
 // GitHub REST 的 category.emoji 是 :short_code: 文本，转原生 emoji（与前端 community.js 对齐）
 const CATEGORY_EMOJI = {
@@ -401,10 +412,10 @@ function docPageHtml({ lang, docPath, title, category, group, html, description,
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
     <script type="application/ld+json">${jsonLd}</script>
     <script type="application/ld+json">${breadcrumbLd}</script>
-    <link rel="stylesheet" href="/assets/css/main.css" />
-    <link rel="stylesheet" href="/assets/css/markdown.css" />
-    <link rel="stylesheet" href="/assets/css/doc-static.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=${CSS_VERSION}" />
+    <link rel="stylesheet" href="/assets/css/markdown.css?v=${CSS_VERSION}" />
+    <link rel="stylesheet" href="/assets/css/doc-static.css?v=${CSS_VERSION}" />
+    <link rel="stylesheet" href="/assets/vendor/prism/prism-tomorrow.min.css?v=1.29.0" />
 </head>
 <body class="doc-static-page">
     <header class="ds-top">

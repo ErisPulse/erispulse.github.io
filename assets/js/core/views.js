@@ -19,6 +19,8 @@ const FRAGMENTS = [
 const FRAGMENT_TIMEOUT_MS = 8000;
 /** 超时或失败后的重试次数 */
 const FRAGMENT_RETRIES = 1;
+/** 视图片段版本参数（stamp-modules.mjs 按 views/*.html 内容哈希写入） */
+const VIEWS_VERSION = "2a2822b950";
 
 /**
  * 带超时的 fetch：超时后中止请求并抛错
@@ -29,7 +31,7 @@ const FRAGMENT_RETRIES = 1;
 function fetchWithTimeout(url, timeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  return fetch(url, { cache: "no-cache", signal: controller.signal }).finally(() =>
+  return fetch(url, { signal: controller.signal }).finally(() =>
     clearTimeout(timer)
   );
 }
@@ -40,7 +42,7 @@ function fetchWithTimeout(url, timeoutMs) {
  * @returns {Promise<string>}
  */
 async function fetchFragment(name) {
-  const url = `views/${name}.html`;
+  const url = `views/${name}.html?v=${VIEWS_VERSION}`;
   let lastErr;
   for (let attempt = 0; attempt <= FRAGMENT_RETRIES; attempt++) {
     try {

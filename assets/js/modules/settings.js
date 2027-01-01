@@ -64,15 +64,20 @@ function setupGhProxySetting() {
  * 本模块只负责 UI 绑定并委托调用。
  */
 
-import { CONFIG } from '../config.js?v=e127ecb28b';
-import { I18n } from '../i18n.js?v=e127ecb28b';
-import { state, saveUserSettings } from '../core/state.js?v=e127ecb28b';
-import { showMessage } from '../core/notify.js?v=e127ecb28b';
-import * as docs from './docs.js?v=e127ecb28b';
+import { CONFIG } from '../config.js?v=85967cbb10';
+import { I18n } from '../i18n.js?v=85967cbb10';
+import { state, saveUserSettings } from '../core/state.js?v=85967cbb10';
+import { showMessage } from '../core/notify.js?v=85967cbb10';
+import { updateLangSwitcherUI } from '../core/lang-switcher.js?v=85967cbb10';
+import * as home from './home.js?v=85967cbb10';
 
 /** 主题切换过渡结束后，卡面由实心恢复为毛玻璃的过渡时长（ms） */
 const THEME_SETTLE_MS = 220;
-import * as home from './home.js?v=e127ecb28b';
+
+/** 按需加载文档模块并调用其中方法 */
+function withDocs(fn) {
+    import('./docs.js?v=85967cbb10').then(fn).catch((err) => console.error('[settings] 文档模块加载失败:', err));
+}
 
 // 仅设置模块使用的本地状态
 let currentTheme = 'light';
@@ -140,7 +145,7 @@ function toggleTheme(event) {
     const newTheme = isDark ? 'light' : 'dark';
     // 切到暗色时她戴上墨镜（彩蛋，1.6 秒后自动收起）
     if (newTheme === 'dark') {
-        import('../core/emote-pop.js?v=e127ecb28b').then(m => m.showEmotePop('shades', I18n.t('emote.nightMode'))).catch(() => {});
+        import('../core/emote-pop.js?v=85967cbb10').then(m => m.showEmotePop('shades', I18n.t('emote.nightMode'))).catch(() => {});
     }
     state.userSettings.theme = newTheme;
     localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, newTheme);
@@ -218,7 +223,7 @@ export function setupGlobalLangSwitcher() {
     if (!switcher || !btn) return;
 
     // 设置初始按钮标签和激活状态
-    docs.updateLangSwitcherUI();
+    updateLangSwitcherUI();
 
     // 点击按钮 → 切换下拉
     btn.addEventListener('click', function (e) {
@@ -232,7 +237,7 @@ export function setupGlobalLangSwitcher() {
             e.stopPropagation();
             const newLang = this.getAttribute('data-lang');
             if (newLang && newLang !== I18n.getLang()) {
-                docs.handleLanguageSwitch(newLang, e.clientX, e.clientY);
+                withDocs((docs) => docs.handleLanguageSwitch(newLang, e.clientX, e.clientY));
             }
             switcher.classList.remove('open');
 
@@ -282,7 +287,12 @@ function setupSideSpy() {
     const side = document.getElementById('st-side');
     if (!side) return;
     const navs = [...side.querySelectorAll('.st-nav[data-target]')];
-    const setActive = (id) => navs.forEach(n => n.classList.toggle('active', n.dataset.target === id));
+    const setActive = (id) => navs.forEach(n => {
+        const on = n.dataset.target === id;
+        n.classList.toggle('active', on);
+        if (on) n.setAttribute('aria-current', 'true');
+        else n.removeAttribute('aria-current');
+    });
     navs.forEach(n => n.addEventListener('click', () => {
         const g = document.getElementById(n.dataset.target);
         if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -413,24 +423,26 @@ export function setupSettings() {
     // 管理文档缓存
     if (document.getElementById('manage-docs-cache-btn')) {
         document.getElementById('manage-docs-cache-btn').addEventListener('click', function () {
-            docs.openDocsCacheModal();
+            withDocs((docs) => docs.openDocsCacheModal());
         });
     }
 
     // 清除全部语言文档缓存
     if (document.getElementById('clear-all-docs-cache-btn')) {
         document.getElementById('clear-all-docs-cache-btn').addEventListener('click', function () {
-            docs.clearAllDocsContentCache();
+            withDocs((docs) => docs.clearAllDocsContentCache());
         });
     }
 
     if (document.getElementById('close-docs-cache-modal')) {
-        document.getElementById('close-docs-cache-modal').addEventListener('click', docs.closeDocsCacheModal);
+        document.getElementById('close-docs-cache-modal').addEventListener('click', function () {
+            withDocs((docs) => docs.closeDocsCacheModal());
+        });
     }
 
     if (document.getElementById('docs-cache-modal')) {
         document.getElementById('docs-cache-modal').addEventListener('click', function (e) {
-            if (e.target === this) docs.closeDocsCacheModal();
+            if (e.target === this) withDocs((docs) => docs.closeDocsCacheModal());
         });
     }
 
@@ -454,6 +466,5 @@ function initSettingsForm() {
     if (document.getElementById('disable-online-refresh')) {
         document.getElementById('disable-online-refresh').checked = state.userSettings.disableOnlineCacheRefresh !== false;
     }
-    docs.updateDocsCacheStatus();
 }
 
